@@ -270,6 +270,7 @@ expected_landing_range_kml_with_wind_speed_colors = """<?xml version="1.0" encod
 <Placemark>
 <name>6 m/s</name>
 <styleUrl>#wind_1</styleUrl>
+<MultiGeometry>
 <LineString>
 <coordinates>
 140,40,0
@@ -277,6 +278,12 @@ expected_landing_range_kml_with_wind_speed_colors = """<?xml version="1.0" encod
 140,40,0
 </coordinates>
 </LineString>
+<Point>
+<coordinates>
+140,40,0
+</coordinates>
+</Point>
+</MultiGeometry>
 </Placemark>
 </Folder>
 <Folder>

@@ -66,14 +66,6 @@ kml_place_mark_template = """<Placemark>
 </Point>
 </MultiGeometry>
 </Placemark>"""
-kml_line_place_mark_template = """<Placemark>
-<name>{name}</name>
-{style_url}<LineString>
-<coordinates>
-{coordinates}
-</coordinates>
-</LineString>
-</Placemark>"""
 kml_point_place_mark_template = """<Placemark>
 <name>{name}</name>
 {style_url}<Point>
@@ -162,13 +154,11 @@ def loop_style_id(loop: Loop, style_ids: dict[float, str]) -> str | None:
 def loop_to_place_mark(loop: Loop, style_ids: dict[float, str]) -> str:
     loop_points = [*loop.points, loop.points[0]]
     style_id = loop_style_id(loop, style_ids)
-    coordinates = points_to_coordinates(loop_points)
-    if not loop.point_labels:
-        return place_mark(loop.name, coordinates, point_coordinates(loop.points[0]), style_id)
-    return kml_line_place_mark_template.format(
-        name=loop.name,
-        style_url=style_url_line(style_id),
-        coordinates=coordinates,
+    return place_mark(
+        loop.name,
+        points_to_coordinates(loop_points),
+        point_coordinates(loop.points[0]),
+        style_id,
     )
 
 
