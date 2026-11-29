@@ -53,7 +53,7 @@ def write_landing_range_kml(result: ResultForReport, launch_site: LaunchSite, ma
     output_dir = Path("output") / "report" / "kml"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # 各発射角度ごとにLandingRangeを作成
+    # 各発射角度ごとにLandingRangeを作成（パラシュートON/OFFはフォルダで切替）
     for elev_result in result.result_by_launcher_elevation:
         landing_range = LandingRange.from_result_by_launcher_elevation(
             launch_site.launch_point.latitude,

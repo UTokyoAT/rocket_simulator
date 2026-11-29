@@ -29,8 +29,9 @@ class TestLandingRange(unittest.TestCase):
         self.assertAlmostEqual(landing_range.launch_point.north, 0, delta=self.tolerance)
         self.assertAlmostEqual(landing_range.launch_point.east, 0, delta=self.tolerance)
 
-        # ループの確認
+        # ループ・フォルダの確認
         self.assertEqual(len(landing_range.loops), 0)
+        self.assertEqual(len(landing_range.folders), 0)
         self.assertEqual(len(landing_range.lines), 0)
 
     def test_append_line(self) -> None:
@@ -138,17 +139,24 @@ class TestLandingRange(unittest.TestCase):
         # 名前の確認
         self.assertEqual(landing_range.name, "launcher elevation = 45 deg")
 
-        # ループの確認
-        self.assertEqual(len(landing_range.loops), 2)
-        loop = landing_range.loops[0]
-        self.assertEqual(loop.name, "wind speed = 5 m/s, parachute off")
-        loop = landing_range.loops[1]
-        self.assertEqual(loop.name, "wind speed = 5 m/s, parachute on")
+        # フォルダの確認
+        self.assertEqual(len(landing_range.loops), 0)
+        self.assertEqual(len(landing_range.folders), 2)
+        folder_off = landing_range.folders[0]
+        self.assertEqual(folder_off.name, "parachute off")
+        self.assertEqual(len(folder_off.loops), 1)
+        self.assertEqual(folder_off.loops[0].name, "5 m/s")
+        self.assertEqual(folder_off.loops[0].wind_speed, 5)
+        self.assertEqual(folder_off.loops[0].points[0].north, 300)
+        self.assertEqual(folder_off.loops[0].points[0].east, 600)
 
-        self.assertEqual(landing_range.loops[0].points[0].north, 300)  # パラシュートなしの結果
-        self.assertEqual(landing_range.loops[0].points[0].east, 600)  # パラシュートなしの結果
-        self.assertEqual(landing_range.loops[1].points[0].north, 350)  # パラシュートありの結果
-        self.assertEqual(landing_range.loops[1].points[0].east, 650)  # パラシュートありの結果
+        folder_on = landing_range.folders[1]
+        self.assertEqual(folder_on.name, "parachute on")
+        self.assertEqual(len(folder_on.loops), 1)
+        self.assertEqual(folder_on.loops[0].name, "5 m/s")
+        self.assertEqual(folder_on.loops[0].wind_speed, 5)
+        self.assertEqual(folder_on.loops[0].points[0].north, 350)
+        self.assertEqual(folder_on.loops[0].points[0].east, 650)
 
 
 if __name__ == "__main__":
