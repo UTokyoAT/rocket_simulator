@@ -128,6 +128,15 @@ class TestLandingRange(unittest.TestCase):
         )
         wind_speed_result.result.append(wind_direction_result)
         result.result.append(wind_speed_result)
+        slower_wind = ResultByWindSpeed(wind_speed=3, result=[])
+        slower_wind.result.append(
+            ResultByWindDirection(
+                wind_direction=90,
+                result_parachute_off=pd.DataFrame({"position_n": [1], "position_e": [2]}),
+                result_parachute_on=pd.DataFrame({"position_n": [3], "position_e": [4]}),
+            ),
+        )
+        result.result.append(slower_wind)
 
         # LandingRangeの作成
         landing_range = LandingRange.from_result_by_launcher_elevation(
@@ -144,19 +153,24 @@ class TestLandingRange(unittest.TestCase):
         self.assertEqual(len(landing_range.folders), 2)
         folder_off = landing_range.folders[0]
         self.assertEqual(folder_off.name, "parachute off")
-        self.assertEqual(len(folder_off.loops), 1)
+        self.assertEqual(len(folder_off.loops), 2)
         self.assertEqual(folder_off.loops[0].name, "5 m/s")
         self.assertEqual(folder_off.loops[0].wind_speed, 5)
+        self.assertEqual(folder_off.loops[0].point_labels, ["0 deg"])
         self.assertEqual(folder_off.loops[0].points[0].north, 300)
         self.assertEqual(folder_off.loops[0].points[0].east, 600)
+        self.assertEqual(folder_off.loops[1].name, "3 m/s")
+        self.assertIsNone(folder_off.loops[1].point_labels)
 
         folder_on = landing_range.folders[1]
         self.assertEqual(folder_on.name, "parachute on")
-        self.assertEqual(len(folder_on.loops), 1)
+        self.assertEqual(len(folder_on.loops), 2)
         self.assertEqual(folder_on.loops[0].name, "5 m/s")
         self.assertEqual(folder_on.loops[0].wind_speed, 5)
+        self.assertEqual(folder_on.loops[0].point_labels, ["0 deg"])
         self.assertEqual(folder_on.loops[0].points[0].north, 350)
         self.assertEqual(folder_on.loops[0].points[0].east, 650)
+        self.assertIsNone(folder_on.loops[1].point_labels)
 
 
 if __name__ == "__main__":

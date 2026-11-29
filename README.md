@@ -138,6 +138,10 @@ I_xx, I_yy, I_zz, I_zy, I_xz, I_xy
 
 発射角度のリスト[deg]
 
+#### magnetic_north_line_length
+
+KMLに描く磁北線の全長[m]。射点を中点とする。
+
 ### mass.csv
 
 必要なカラム

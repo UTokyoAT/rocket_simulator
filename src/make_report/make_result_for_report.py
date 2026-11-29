@@ -19,6 +19,7 @@ class ReportConfig:
     wind_speed_list: list[float]
     wind_direction_list: list[float]
     launcher_elevation_list: list[float]
+    magnetic_north_line_length: float
 
 
 @dataclass
