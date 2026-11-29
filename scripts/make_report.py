@@ -42,13 +42,19 @@ def write_row_data(result: ResultForReport) -> None:
                 )
 
 
-def write_landing_range_kml(result: ResultForReport, launch_site: LaunchSite, magnetic_declination: float) -> None:
+def write_landing_range_kml(
+    result: ResultForReport,
+    launch_site: LaunchSite,
+    magnetic_declination: float,
+    magnetic_north_line_length: float,
+) -> None:
     """着陸範囲をKMLファイルとして出力する
 
     Args:
         result: シミュレーション結果
         launch_site: 発射地点情報
         magnetic_declination: 磁気偏角[deg]。西偏を正とする
+        magnetic_north_line_length: 磁北を示す線分の全長[m]
     """
     output_dir = Path("output") / "report" / "kml"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +67,7 @@ def write_landing_range_kml(result: ResultForReport, launch_site: LaunchSite, ma
             elev_result,
         )
         # 射点を中点とする磁北方向の線を追加
-        landing_range.append_line(magnetic_north_line(magnetic_declination), "磁北")
+        landing_range.append_line(magnetic_north_line(magnetic_declination, magnetic_north_line_length), "磁北")
         # KMLファイルとして出力
         kml_str = landing_range_to_kml(landing_range)
         output_path = output_dir / f"landing_range_elevation_{elev_result.launcher_elevation}.kml"
@@ -100,7 +106,12 @@ def run() -> None:
     )
 
     # 着陸範囲をKMLファイルとして出力
-    write_landing_range_kml(result, launch_site, config.magnetic_declination)
+    write_landing_range_kml(
+        result,
+        launch_site,
+        config.magnetic_declination,
+        report_config.magnetic_north_line_length,
+    )
 
 
 if __name__ == "__main__":

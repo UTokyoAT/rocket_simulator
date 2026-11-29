@@ -14,4 +14,5 @@ def read(folder_path: Path) -> ReportConfig:
         wind_speed_list=js["wind_speed_list"],
         wind_direction_list=js["wind_direction_list"],
         launcher_elevation_list=js["launcher_elevation_list"],
+        magnetic_north_line_length=js["magnetic_north_line_length"],
     )
