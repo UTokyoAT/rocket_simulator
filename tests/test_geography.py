@@ -2,7 +2,46 @@ import unittest
 
 import numpy as np
 
-from src.geography.geography import Point, from_lat_lon_to_north_east, from_north_east_to_lat_lon
+from src.geography.geography import (
+    Point,
+    from_lat_lon_to_north_east,
+    from_north_east_to_lat_lon,
+    magnetic_north_line,
+)
+
+
+class TestMagneticNorthLine(unittest.TestCase):
+    """磁北を示す線分のテスト"""
+
+    def test_no_declination(self) -> None:
+        """偏角0では真南から真北への線分になる"""
+        south, north = magnetic_north_line(0)
+        np.testing.assert_allclose(south, (-500, 0), atol=1e-9)
+        np.testing.assert_allclose(north, (500, 0), atol=1e-9)
+
+    def test_west_declination(self) -> None:
+        """西偏では磁北側の端点が西に寄る"""
+        south, north = magnetic_north_line(90)
+        np.testing.assert_allclose(south, (0, 500), atol=1e-9)
+        np.testing.assert_allclose(north, (0, -500), atol=1e-9)
+
+        south, north = magnetic_north_line(7.5)
+        np.testing.assert_allclose(north, (495.722, -65.263), atol=1e-3)
+        np.testing.assert_allclose(south, (-495.722, 65.263), atol=1e-3)
+
+    def test_east_declination(self) -> None:
+        """東偏(負の偏角)では磁北側の端点が東に寄る"""
+        _, north = magnetic_north_line(-90)
+        np.testing.assert_allclose(north, (0, 500), atol=1e-9)
+
+    def test_centered_on_origin_with_total_length(self) -> None:
+        """中点は原点で、全長は既定で1 km、指定すればその長さになる"""
+        for declination in (0, 7.5, -10, 200):
+            south, north = np.array(magnetic_north_line(declination))
+            np.testing.assert_allclose(south + north, (0, 0), atol=1e-9)
+            self.assertAlmostEqual(np.linalg.norm(north - south), 1000)
+        south, north = np.array(magnetic_north_line(7.5, length=200))
+        self.assertAlmostEqual(np.linalg.norm(north - south), 200)
 
 
 class TestGeography(unittest.TestCase):

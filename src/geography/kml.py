@@ -1,7 +1,7 @@
 import re
 
 from src.geography.geography import Point
-from src.geography.landing_range import LandingRange, Loop
+from src.geography.landing_range import LandingRange, Line, Loop
 from src.geography.launch_site import LaunchSite
 
 re_place_mark = re.compile(r"<Placemark>(.*?)</Placemark>", re.DOTALL)
@@ -58,6 +58,13 @@ def loop_to_place_mark(loop: Loop) -> str:
     return kml_place_mark_template.format(name=loop.name, coordinates=points_to_coordinates(loop_points))
 
 
+def line_to_place_mark(line: Line) -> str:
+    return kml_place_mark_template.format(name=line.name, coordinates=points_to_coordinates(line.points))
+
+
 def landing_range_to_kml(landing_range: LandingRange) -> str:
-    place_marks = [loop_to_place_mark(loop) for loop in landing_range.loops]
+    place_marks = [
+        *(loop_to_place_mark(loop) for loop in landing_range.loops),
+        *(line_to_place_mark(line) for line in landing_range.lines),
+    ]
     return kml_template.format(name=landing_range.name, place_marks="\n".join(place_marks))

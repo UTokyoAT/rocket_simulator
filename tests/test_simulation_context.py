@@ -55,6 +55,7 @@ class TestSimulationContext(unittest.TestCase):
             first_gravity_center=self.first_gravity_center,
             end_gravity_center=self.end_gravity_center,
             length=1.0,
+            magnetic_declination=0.0,
         )
 
     def test_init(self) -> None:
