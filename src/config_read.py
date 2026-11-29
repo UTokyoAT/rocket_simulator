@@ -7,6 +7,19 @@ import pandas as pd
 from .core.config import Config, WindPowerLow
 
 
+def magnetic_to_true_azimuth(azimuth_magnetic: float, declination_west: float) -> float:
+    """磁北基準の方位角を真方位に変換する(偏角は西偏を正とする)
+
+    Args:
+        azimuth_magnetic (float): 磁北を0として時計回りに計った方位角[deg]
+        declination_west (float): 磁気偏角[deg]。西偏を正とする
+
+    Returns:
+        float: 真北を0として時計回りに計った方位角[deg]
+    """
+    return (azimuth_magnetic - declination_west) % 360
+
+
 def read(folder_path: Path) -> Config:
     """フォルダから設定を読み込む
 
@@ -46,7 +59,7 @@ def read(folder_path: Path) -> Config:
         js["I_xz"],
         js["I_xy"],
         js["first_elevation"],
-        js["first_azimuth"],
+        magnetic_to_true_azimuth(js["first_azimuth"], js["magnetic_declination"]),
         js["first_roll"],
         js["parachute_terminal_velocity"],
         js["parachute_delay_time"],

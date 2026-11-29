@@ -29,7 +29,7 @@ uv run python -m scripts.make_report
 
 風向[deg]
 
-北を0として時計回りに計る。真方位を用いる。
+真北を0として時計回りに計る。真方位を用いる。first_azimuth とは基準が異なり、磁北基準ではない。
 
 #### wind_reference_height
 
@@ -90,7 +90,11 @@ I_xx, I_yy, I_zz, I_zy, I_xz, I_xy
 
 #### first_azimuth
 
-発射前の機体の方位角[deg] 北を0として時計回りに計る。真方位を用いる。
+発射前の機体の方位角[deg] 磁北を0として時計回りに計る。読み込み時に magnetic_declination を用いて真方位へ変換する。
+
+#### magnetic_declination
+
+磁気偏角[deg]。西偏を正とする。日本ではおよそ7〜8。true azimuth = (first_azimuth - magnetic_declination) mod 360 として真方位を求める。
 
 #### first_roll
 
