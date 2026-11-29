@@ -270,7 +270,6 @@ expected_landing_range_kml_with_wind_speed_colors = """<?xml version="1.0" encod
 <Placemark>
 <name>6 m/s</name>
 <styleUrl>#wind_1</styleUrl>
-<MultiGeometry>
 <LineString>
 <coordinates>
 140,40,0
@@ -278,12 +277,6 @@ expected_landing_range_kml_with_wind_speed_colors = """<?xml version="1.0" encod
 140,40,0
 </coordinates>
 </LineString>
-<Point>
-<coordinates>
-140,40,0
-</coordinates>
-</Point>
-</MultiGeometry>
 </Placemark>
 </Folder>
 <Folder>
@@ -306,6 +299,30 @@ expected_landing_range_kml_with_wind_speed_colors = """<?xml version="1.0" encod
 </Point>
 </MultiGeometry>
 </Placemark>
+</Folder>
+<Folder>
+<name>風向</name>
+<Folder>
+<name>parachute off</name>
+<Placemark>
+<name>0 deg</name>
+<styleUrl>#wind_1</styleUrl>
+<Point>
+<coordinates>
+140,40,0
+</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>45 deg</name>
+<styleUrl>#wind_1</styleUrl>
+<Point>
+<coordinates>
+130,30,0
+</coordinates>
+</Point>
+</Placemark>
+</Folder>
 </Folder>
 <Placemark>
 <name>磁北</name>
@@ -384,7 +401,7 @@ class TestKml(unittest.TestCase):
         self.assertEqual(result, expected_landing_range_kml_with_folders)
 
     def test_landing_range_to_kml_with_wind_speed_colors(self) -> None:
-        """同じ風速は同じ色になり、線の先頭と磁北の北端にラベルが出る"""
+        """同じ風速は同じ色になり、風向ラベルは風向フォルダにまとまる"""
         landing_range = LandingRange("test landing range", 0, 0)
         landing_range.folders = [
             Folder(
@@ -399,6 +416,7 @@ class TestKml(unittest.TestCase):
                         "6 m/s",
                         [Point.from_lat_lon(40, 140, 0, 0), Point.from_lat_lon(30, 130, 0, 0)],
                         wind_speed=6,
+                        point_labels=["0 deg", "45 deg"],
                     ),
                 ],
             ),

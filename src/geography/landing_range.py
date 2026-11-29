@@ -11,10 +11,15 @@ class Loop:
     name: str
     points: list[Point]
     wind_speed: float | None = None
+    point_labels: list[str] | None = None
 
 
 def wind_speed_label(wind_speed: float) -> str:
     return f"{wind_speed:g} m/s"
+
+
+def wind_direction_label(wind_direction: float) -> str:
+    return f"{wind_direction:g} deg"
 
 
 @dataclass
@@ -94,9 +99,10 @@ class LandingRange:
         points_north_east: list[tuple[float, float]],
         name: str,
         wind_speed: float,
+        point_labels: list[str] | None = None,
     ) -> None:
         folder = self._get_or_create_folder(folder_name)
-        folder.loops.append(Loop(name, self._to_points(points_north_east), wind_speed))
+        folder.loops.append(Loop(name, self._to_points(points_north_east), wind_speed, point_labels))
 
     def append_line(self, points_north_east: list[tuple[float, float]], name: str) -> None:
         """閉じない折れ線を追加する
@@ -127,9 +133,15 @@ class LandingRange:
         name = f"launcher elevation = {result.launcher_elevation} deg"
         landing_range = cls(name, launch_point_latitude, launch_point_longitude)
 
+        max_wind_speed = max((item.wind_speed for item in result.result), default=None)
         # 各風速ごとにループを作成（パラシュートON/OFFはフォルダで分ける）
         for wind_speed_result in result.result:
             label = wind_speed_label(wind_speed_result.wind_speed)
+            point_labels = (
+                [wind_direction_label(item.wind_direction) for item in wind_speed_result.result]
+                if wind_speed_result.wind_speed == max_wind_speed
+                else None
+            )
             points = [
                 get_last_position(wind_direction_result.result_parachute_off)
                 for wind_direction_result in wind_speed_result.result
@@ -139,6 +151,7 @@ class LandingRange:
                 points,
                 label,
                 wind_speed_result.wind_speed,
+                point_labels,
             )
             points = [
                 get_last_position(wind_direction_result.result_parachute_on)
@@ -149,6 +162,7 @@ class LandingRange:
                 points,
                 label,
                 wind_speed_result.wind_speed,
+                point_labels,
             )
 
         return landing_range

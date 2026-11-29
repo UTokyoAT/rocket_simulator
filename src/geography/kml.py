@@ -66,6 +66,22 @@ kml_place_mark_template = """<Placemark>
 </Point>
 </MultiGeometry>
 </Placemark>"""
+kml_line_place_mark_template = """<Placemark>
+<name>{name}</name>
+{style_url}<LineString>
+<coordinates>
+{coordinates}
+</coordinates>
+</LineString>
+</Placemark>"""
+kml_point_place_mark_template = """<Placemark>
+<name>{name}</name>
+{style_url}<Point>
+<coordinates>
+{coordinates}
+</coordinates>
+</Point>
+</Placemark>"""
 kml_folder_template = """<Folder>
 <name>{name}</name>
 {place_marks}
@@ -84,6 +100,7 @@ WIND_SPEED_COLORS = (
 )
 MAGNETIC_NORTH_COLOR = "ffffffff"
 MAGNETIC_NORTH_STYLE_ID = "magnetic_north"
+WIND_DIRECTION_FOLDER_NAME = "風向"
 
 
 def points_to_coordinates(points: list[Point]) -> str:
@@ -136,10 +153,37 @@ def place_mark(name: str, coordinates: str, label: str, style_id: str | None) ->
     )
 
 
+def loop_style_id(loop: Loop, style_ids: dict[float, str]) -> str | None:
+    if loop.wind_speed is None:
+        return None
+    return style_ids[loop.wind_speed]
+
+
 def loop_to_place_mark(loop: Loop, style_ids: dict[float, str]) -> str:
     loop_points = [*loop.points, loop.points[0]]
-    style_id = None if loop.wind_speed is None else style_ids[loop.wind_speed]
-    return place_mark(loop.name, points_to_coordinates(loop_points), point_coordinates(loop.points[0]), style_id)
+    style_id = loop_style_id(loop, style_ids)
+    coordinates = points_to_coordinates(loop_points)
+    if not loop.point_labels:
+        return place_mark(loop.name, coordinates, point_coordinates(loop.points[0]), style_id)
+    return kml_line_place_mark_template.format(
+        name=loop.name,
+        style_url=style_url_line(style_id),
+        coordinates=coordinates,
+    )
+
+
+def direction_points_kml(loop: Loop, style_ids: dict[float, str]) -> list[str]:
+    if not loop.point_labels:
+        return []
+    style_id = loop_style_id(loop, style_ids)
+    return [
+        kml_point_place_mark_template.format(
+            name=label,
+            style_url=style_url_line(style_id),
+            coordinates=point_coordinates(point),
+        )
+        for label, point in zip(loop.point_labels, loop.points, strict=True)
+    ]
 
 
 def line_to_place_mark(line: Line) -> str:
@@ -153,12 +197,28 @@ def folder_to_kml(folder: Folder, style_ids: dict[float, str]) -> str:
     return kml_folder_template.format(name=folder.name, place_marks=place_marks)
 
 
+def wind_direction_folder_kml(landing_range: LandingRange, style_ids: dict[float, str]) -> str:
+    sections: list[str] = []
+    for folder in landing_range.folders:
+        points = [point for loop in folder.loops for point in direction_points_kml(loop, style_ids)]
+        if points:
+            sections.append(kml_folder_template.format(name=folder.name, place_marks="\n".join(points)))
+    loose_points = [point for loop in landing_range.loops for point in direction_points_kml(loop, style_ids)]
+    if loose_points:
+        sections.append("\n".join(loose_points))
+    if not sections:
+        return ""
+    return kml_folder_template.format(name=WIND_DIRECTION_FOLDER_NAME, place_marks="\n".join(sections))
+
+
 def landing_range_to_kml(landing_range: LandingRange) -> str:
     style_ids = wind_speed_style_ids(landing_range)
     place_marks = [
         *(folder_to_kml(folder, style_ids) for folder in landing_range.folders),
         *(loop_to_place_mark(loop, style_ids) for loop in landing_range.loops),
+        wind_direction_folder_kml(landing_range, style_ids),
         *(line_to_place_mark(line) for line in landing_range.lines),
     ]
-    body = [part for part in (styles_kml(landing_range, style_ids), "\n".join(place_marks)) if part]
+    features = "\n".join(part for part in place_marks if part)
+    body = [part for part in (styles_kml(landing_range, style_ids), features) if part]
     return kml_template.format(name=landing_range.name, place_marks="\n".join(body))
