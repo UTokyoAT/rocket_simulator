@@ -1,7 +1,7 @@
 import re
 
 from src.geography.geography import Point
-from src.geography.landing_range import LandingRange, Line, Loop
+from src.geography.landing_range import Folder, LandingRange, Line, Loop
 from src.geography.launch_site import LaunchSite
 
 re_place_mark = re.compile(r"<Placemark>(.*?)</Placemark>", re.DOTALL)
@@ -39,32 +39,126 @@ kml_template = """<?xml version="1.0" encoding="UTF-8"?>
 {place_marks}
 </Document>
 </kml>"""  # noqa: E501
+kml_style_template = """<Style id="{style_id}">
+<LineStyle>
+<color>{color}</color>
+<width>2</width>
+</LineStyle>
+<LabelStyle>
+<scale>0.8</scale>
+</LabelStyle>
+<IconStyle>
+<scale>0</scale>
+</IconStyle>
+</Style>"""
 kml_place_mark_template = """<Placemark>
 <name>{name}</name>
+{style_url}<MultiGeometry>
 <LineString>
 <coordinates>
 {coordinates}
 </coordinates>
 </LineString>
+<Point>
+<coordinates>
+{label}
+</coordinates>
+</Point>
+</MultiGeometry>
 </Placemark>"""
+kml_folder_template = """<Folder>
+<name>{name}</name>
+{place_marks}
+</Folder>"""
+
+# KMLの色はaabbggrr。風速の昇順に青→緑→黄→赤の順で割り当て、足りなければ繰り返す。
+WIND_SPEED_COLORS = (
+    "ffff0000",
+    "ff00ff00",
+    "ff00ffff",
+    "ff0000ff",
+    "ffff00ff",
+    "ffffff00",
+    "ff0080ff",
+    "ff800080",
+)
+MAGNETIC_NORTH_COLOR = "ffffffff"
+MAGNETIC_NORTH_STYLE_ID = "magnetic_north"
 
 
 def points_to_coordinates(points: list[Point]) -> str:
     return "\n".join([f"{point.longitude},{point.latitude},0" for point in points])
 
 
-def loop_to_place_mark(loop: Loop) -> str:
+def point_coordinates(point: Point) -> str:
+    return f"{point.longitude},{point.latitude},0"
+
+
+def style_url_line(style_id: str | None) -> str:
+    if style_id is None:
+        return ""
+    return f"<styleUrl>#{style_id}</styleUrl>\n"
+
+
+def iter_loops(landing_range: LandingRange) -> list[Loop]:
+    return [
+        *landing_range.loops,
+        *(loop for folder in landing_range.folders for loop in folder.loops),
+    ]
+
+
+def wind_speed_style_ids(landing_range: LandingRange) -> dict[float, str]:
+    speeds = sorted({loop.wind_speed for loop in iter_loops(landing_range) if loop.wind_speed is not None})
+    return {speed: f"wind_{index}" for index, speed in enumerate(speeds)}
+
+
+def styles_kml(landing_range: LandingRange, style_ids: dict[float, str]) -> str:
+    styles = [
+        kml_style_template.format(
+            style_id=style_id,
+            color=WIND_SPEED_COLORS[index % len(WIND_SPEED_COLORS)],
+        )
+        for index, style_id in enumerate(style_ids.values())
+    ]
+    if any(line.name == "磁北" for line in landing_range.lines):
+        styles.append(
+            kml_style_template.format(style_id=MAGNETIC_NORTH_STYLE_ID, color=MAGNETIC_NORTH_COLOR),
+        )
+    return "\n".join(styles)
+
+
+def place_mark(name: str, coordinates: str, label: str, style_id: str | None) -> str:
+    return kml_place_mark_template.format(
+        name=name,
+        style_url=style_url_line(style_id),
+        coordinates=coordinates,
+        label=label,
+    )
+
+
+def loop_to_place_mark(loop: Loop, style_ids: dict[float, str]) -> str:
     loop_points = [*loop.points, loop.points[0]]
-    return kml_place_mark_template.format(name=loop.name, coordinates=points_to_coordinates(loop_points))
+    style_id = None if loop.wind_speed is None else style_ids[loop.wind_speed]
+    return place_mark(loop.name, points_to_coordinates(loop_points), point_coordinates(loop.points[0]), style_id)
 
 
 def line_to_place_mark(line: Line) -> str:
-    return kml_place_mark_template.format(name=line.name, coordinates=points_to_coordinates(line.points))
+    label_point = line.points[1] if len(line.points) > 1 else line.points[0]
+    style_id = MAGNETIC_NORTH_STYLE_ID if line.name == "磁北" else None
+    return place_mark(line.name, points_to_coordinates(line.points), point_coordinates(label_point), style_id)
+
+
+def folder_to_kml(folder: Folder, style_ids: dict[float, str]) -> str:
+    place_marks = "\n".join(loop_to_place_mark(loop, style_ids) for loop in folder.loops)
+    return kml_folder_template.format(name=folder.name, place_marks=place_marks)
 
 
 def landing_range_to_kml(landing_range: LandingRange) -> str:
+    style_ids = wind_speed_style_ids(landing_range)
     place_marks = [
-        *(loop_to_place_mark(loop) for loop in landing_range.loops),
+        *(folder_to_kml(folder, style_ids) for folder in landing_range.folders),
+        *(loop_to_place_mark(loop, style_ids) for loop in landing_range.loops),
         *(line_to_place_mark(line) for line in landing_range.lines),
     ]
-    return kml_template.format(name=landing_range.name, place_marks="\n".join(place_marks))
+    body = [part for part in (styles_kml(landing_range, style_ids), "\n".join(place_marks)) if part]
+    return kml_template.format(name=landing_range.name, place_marks="\n".join(body))

@@ -10,6 +10,19 @@ from src.make_report.result_for_report import ResultByLauncherElevation
 class Loop:
     name: str
     points: list[Point]
+    wind_speed: float | None = None
+
+
+def wind_speed_label(wind_speed: float) -> str:
+    return f"{wind_speed:g} m/s"
+
+
+@dataclass
+class Folder:
+    """Google Earth上でまとめて表示切替できるグループ"""
+
+    name: str
+    loops: list[Loop]
 
 
 @dataclass
@@ -38,6 +51,7 @@ class LandingRange:
     name: str
     launch_point: Point
     loops: list[Loop]
+    folders: list[Folder]
     lines: list[Line]
 
     def __init__(self, name: str, launch_point_latitude: float, launch_point_longitude: float) -> None:
@@ -49,6 +63,7 @@ class LandingRange:
             launch_point_longitude,
         )
         self.loops = []
+        self.folders = []
         self.lines = []
 
     def _to_points(self, points_north_east: list[tuple[float, float]]) -> list[Point]:
@@ -62,8 +77,26 @@ class LandingRange:
             for north, east in points_north_east
         ]
 
+    def _get_or_create_folder(self, folder_name: str) -> Folder:
+        for folder in self.folders:
+            if folder.name == folder_name:
+                return folder
+        folder = Folder(folder_name, [])
+        self.folders.append(folder)
+        return folder
+
     def append_loop(self, points_north_east: list[tuple[float, float]], name: str) -> None:
         self.loops.append(Loop(name, self._to_points(points_north_east)))
+
+    def append_loop_to_folder(
+        self,
+        folder_name: str,
+        points_north_east: list[tuple[float, float]],
+        name: str,
+        wind_speed: float,
+    ) -> None:
+        folder = self._get_or_create_folder(folder_name)
+        folder.loops.append(Loop(name, self._to_points(points_north_east), wind_speed))
 
     def append_line(self, points_north_east: list[tuple[float, float]], name: str) -> None:
         """閉じない折れ線を追加する
@@ -84,7 +117,6 @@ class LandingRange:
         """ResultByLauncherElevationからLandingRangeを作成する
 
         Args:
-            name: 着陸範囲の名前
             launch_point_latitude: 発射地点の緯度
             launch_point_longitude: 発射地点の経度
             result: 発射角度ごとの結果
@@ -95,18 +127,28 @@ class LandingRange:
         name = f"launcher elevation = {result.launcher_elevation} deg"
         landing_range = cls(name, launch_point_latitude, launch_point_longitude)
 
-        # 各風速ごとにループを作成
+        # 各風速ごとにループを作成（パラシュートON/OFFはフォルダで分ける）
         for wind_speed_result in result.result:
-            # 各風向の結果を集める
+            label = wind_speed_label(wind_speed_result.wind_speed)
             points = [
                 get_last_position(wind_direction_result.result_parachute_off)
                 for wind_direction_result in wind_speed_result.result
             ]
-            landing_range.append_loop(points, f"wind speed = {wind_speed_result.wind_speed} m/s, parachute off")
+            landing_range.append_loop_to_folder(
+                "parachute off",
+                points,
+                label,
+                wind_speed_result.wind_speed,
+            )
             points = [
                 get_last_position(wind_direction_result.result_parachute_on)
                 for wind_direction_result in wind_speed_result.result
             ]
-            landing_range.append_loop(points, f"wind speed = {wind_speed_result.wind_speed} m/s, parachute on")
+            landing_range.append_loop_to_folder(
+                "parachute on",
+                points,
+                label,
+                wind_speed_result.wind_speed,
+            )
 
         return landing_range
