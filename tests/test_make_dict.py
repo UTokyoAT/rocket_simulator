@@ -154,6 +154,7 @@ class TestMakeDict(unittest.TestCase):
             first_gravity_center=np.array([0.5, 0.0, 0.0]),
             end_gravity_center=np.array([0.55, 0.0, 0.0]),
             length=1.0,
+            magnetic_declination=0.0,
         )
         result = ResultForReport(
             config_nominal=config,

@@ -115,6 +115,7 @@ class TestAirForce(unittest.TestCase):
             first_gravity_center=first_gravity_center,
             end_gravity_center=end_gravity_center,
             length=1.0,
+            magnetic_declination=0.0,
         )
 
         self.context = SimulationContext(self.config)

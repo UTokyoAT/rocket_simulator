@@ -37,3 +37,4 @@ class Config:
     first_gravity_center: np.ndarray
     end_gravity_center: np.ndarray
     length: float
+    magnetic_declination: float

@@ -4,8 +4,10 @@ import japanize_matplotlib  # noqa: F401
 import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from src.geography.geography import magnetic_north_line
 from src.geography.launch_site import LaunchSite
 
 from .result_for_report import ResultByLauncherElevation, ResultByWindSpeed, ResultForReport, SimulationContext
@@ -13,6 +15,29 @@ from .result_for_report import ResultByLauncherElevation, ResultByWindSpeed, Res
 
 def to_cycle(x: list[float]) -> list[float]:
     return [*x, x[0]]
+
+
+def plot_magnetic_north(ax: Axes, magnetic_declination: float) -> None:
+    """表示範囲を変えずに、射点を中点とする磁北方向の線を描く
+
+    表示範囲は呼び出し時点で描かれている要素から決まるため、他の要素を全て描いた後に呼ぶこと。
+    範囲からはみ出した部分は軸の枠で切り取られる。
+
+    Args:
+        ax (Axes): 横軸が東、縦軸が北の軸
+        magnetic_declination (float): 磁気偏角[deg]。西偏を正とする
+    """
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    south, north = magnetic_north_line(magnetic_declination)
+    ax.plot(
+        [south[1], north[1]],
+        [south[0], north[0]],
+        label="磁北",
+        linewidth=0.8,
+        zorder=0,
+    )
+    ax.set_xlim(xlim)
+    ax.set_ylim(ylim)
 
 
 @dataclass
@@ -103,12 +128,13 @@ def altitude_downrange_figure(data: pd.DataFrame) -> Figure:
     return fig
 
 
-def landing_figure(data: pd.DataFrame, site: LaunchSite) -> Figure:
+def landing_figure(data: pd.DataFrame, site: LaunchSite, magnetic_declination: float) -> Figure:
     fig, ax = plt.subplots()
     ax.scatter(0, 0, label="射点")
     ax.plot(to_cycle(site.points_east()), to_cycle(site.points_north()), label="落下可能域")
     landing = data.iloc[-1]
     ax.scatter(landing["position_e"], landing["position_n"], label="着地点")
+    plot_magnetic_north(ax, magnetic_declination)
     ax.legend()
     ax.grid(which="both")
     ax.set_xlabel("東/m")
@@ -186,6 +212,7 @@ def rotation_figure(data: pd.DataFrame) -> Figure:
 def fall_dispersion_figure(
     result_by_wind_speed: list[ResultByWindSpeed],
     site: LaunchSite,
+    magnetic_declination: float,
     *,
     parachute: bool,
 ) -> Figure:
@@ -215,6 +242,7 @@ def fall_dispersion_figure(
             ],
         )
         ax.plot(landing_point_east, landing_point_north, label=f"{wind_speed} m/s")
+    plot_magnetic_north(ax, magnetic_declination)
     ax.legend()
     ax.grid(which="both")
     ax.set_xlabel("東/m")
@@ -234,6 +262,7 @@ def generate_all_fall_dispersion_figures(
         return fall_dispersion_figure(
             result_by_wind_speed=wind_results,
             site=site,
+            magnetic_declination=result.config_nominal.magnetic_declination,
             parachute=parachute,
         )
 
@@ -244,12 +273,13 @@ def generate_all_fall_dispersion_figures(
 
 
 def make_graph(result: ResultForReport, site: LaunchSite) -> Graphs:
+    magnetic_declination = result.config_nominal.magnetic_declination
     return Graphs(
         ideal_dynamic_pressure=dynamic_pressure_figure(result.result_ideal_parachute_off),
         ideal_air_velocity_figure=air_velocity_figure(result.result_ideal_parachute_off),
         ideal_altitude_downrange_figure=altitude_downrange_figure(result.result_ideal_parachute_off),
         ideal_time_altitude_figure=time_altitude_figure(result.result_ideal_parachute_off),
-        ideal_landing_figure=landing_figure(result.result_ideal_parachute_off, site),
+        ideal_landing_figure=landing_figure(result.result_ideal_parachute_off, site, magnetic_declination),
         ideal_stability_figure=stability_figure(result, result.result_ideal_parachute_off),
         ideal_acceleration_figure=acceleration_figure(result.result_ideal_parachute_off),
         ideal_rotation_figure=rotation_figure(result.result_ideal_parachute_off),
@@ -257,7 +287,7 @@ def make_graph(result: ResultForReport, site: LaunchSite) -> Graphs:
         nominal_air_velocity_figure=air_velocity_figure(result.result_nominal_parachute_off),
         nominal_altitude_downrange_figure=altitude_downrange_figure(result.result_nominal_parachute_off),
         nominal_time_altitude_figure=time_altitude_figure(result.result_nominal_parachute_off),
-        nominal_landing_figure=landing_figure(result.result_nominal_parachute_off, site),
+        nominal_landing_figure=landing_figure(result.result_nominal_parachute_off, site, magnetic_declination),
         nominal_acceleration_figure=acceleration_figure(result.result_nominal_parachute_off),
         nominal_rotation_figure=rotation_figure(result.result_nominal_parachute_off),
         nominal_wind_figure=wind_figure(result.context_nominal),

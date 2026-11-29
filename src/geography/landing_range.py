@@ -12,6 +12,14 @@ class Loop:
     points: list[Point]
 
 
+@dataclass
+class Line:
+    """閉じない折れ線"""
+
+    name: str
+    points: list[Point]
+
+
 def get_last_position(df: pd.DataFrame) -> tuple[float, float]:
     """DataFrameの最後の行から位置を取得する
 
@@ -30,6 +38,7 @@ class LandingRange:
     name: str
     launch_point: Point
     loops: list[Loop]
+    lines: list[Line]
 
     def __init__(self, name: str, launch_point_latitude: float, launch_point_longitude: float) -> None:
         self.name = name
@@ -40,9 +49,10 @@ class LandingRange:
             launch_point_longitude,
         )
         self.loops = []
+        self.lines = []
 
-    def append_loop(self, points_north_east: list[tuple[float, float]], name: str) -> None:
-        points = [
+    def _to_points(self, points_north_east: list[tuple[float, float]]) -> list[Point]:
+        return [
             Point.from_north_east(
                 north,
                 east,
@@ -51,7 +61,18 @@ class LandingRange:
             )
             for north, east in points_north_east
         ]
-        self.loops.append(Loop(name, points))
+
+    def append_loop(self, points_north_east: list[tuple[float, float]], name: str) -> None:
+        self.loops.append(Loop(name, self._to_points(points_north_east)))
+
+    def append_line(self, points_north_east: list[tuple[float, float]], name: str) -> None:
+        """閉じない折れ線を追加する
+
+        Args:
+            points_north_east: 発射地点を原点とする(north, east)[m]のリスト
+            name: 折れ線の名前
+        """
+        self.lines.append(Line(name, self._to_points(points_north_east)))
 
     @classmethod
     def from_result_by_launcher_elevation(

@@ -1,6 +1,29 @@
+import math
 from dataclasses import dataclass
 
 import pymap3d as pm
+
+MAGNETIC_NORTH_LINE_LENGTH = 1000
+"""磁北を示す線分の全長[m]"""
+
+
+def magnetic_north_line(
+    declination_west: float,
+    length: float = MAGNETIC_NORTH_LINE_LENGTH,
+) -> list[tuple[float, float]]:
+    """射点を中点とする磁北方向の線分の端点を返す
+
+    Args:
+        declination_west (float): 磁気偏角[deg]。西偏を正とする
+        length (float): 線分の全長[m]
+
+    Returns:
+        list[tuple[float, float]]: 端点の(north, east)[m]。磁南側、磁北側の順
+    """
+    theta = math.radians(-declination_west)
+    north = length / 2 * math.cos(theta)
+    east = length / 2 * math.sin(theta)
+    return [(-north, -east), (north, east)]
 
 
 def from_north_east_to_lat_lon(north: float, east: float, lat_0: float, lon_0: float) -> tuple[float, float]:

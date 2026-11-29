@@ -1,13 +1,18 @@
 import unittest
+from unittest import mock
 
 import matplotlib as mpl
 
 mpl.use("Agg")
 
+import numpy as np
 import pandas as pd
 from matplotlib import pyplot as plt
+from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 
 from src.geography.launch_site import LaunchSite
+from src.make_report import make_graph
 from src.make_report.make_graph import (
     altitude_downrange_figure,
     dynamic_pressure_figure,
@@ -39,6 +44,81 @@ def flight_data() -> pd.DataFrame:
             },
         ],
     )
+
+
+def small_site() -> LaunchSite:
+    """磁北の線(全長1 km)より十分小さい、一辺およそ100 mの落下可能域"""
+    return LaunchSite.from_lat_lon(35.0, 135.0, [(35.001, 135.0), (35.001, 135.001), (35.0, 135.001)])
+
+
+def small_dispersion() -> list[ResultByWindSpeed]:
+    return [
+        ResultByWindSpeed(
+            wind_speed=3.0,
+            result=[
+                ResultByWindDirection(
+                    wind_direction=direction,
+                    result_parachute_off=pd.DataFrame([{"position_n": north, "position_e": east}]),
+                    result_parachute_on=pd.DataFrame([{"position_n": north + 5, "position_e": east + 5}]),
+                )
+                for direction, north, east in [(0.0, 10.0, 20.0), (90.0, 30.0, 40.0), (180.0, 50.0, 10.0)]
+            ],
+        ),
+    ]
+
+
+def magnetic_north_lines(fig: Figure) -> list[Line2D]:
+    return [line for line in fig.axes[0].get_lines() if line.get_label() == "磁北"]
+
+
+class TestMagneticNorthPlot(unittest.TestCase):
+    def tearDown(self) -> None:
+        plt.close("all")
+
+    def figures(self, magnetic_declination: float) -> list[Figure]:
+        landing = pd.DataFrame([{"position_n": 60.0, "position_e": 20.0}])
+        return [
+            landing_figure(landing, small_site(), magnetic_declination),
+            fall_dispersion_figure(small_dispersion(), small_site(), magnetic_declination, parachute=False),
+            fall_dispersion_figure(small_dispersion(), small_site(), magnetic_declination, parachute=True),
+        ]
+
+    def test_line_points_to_magnetic_north(self) -> None:
+        """射点を中点とする全長1 kmの線が磁南側、磁北側の順に描かれる"""
+        for fig in self.figures(7.5):
+            lines = magnetic_north_lines(fig)
+            self.assertEqual(len(lines), 1)
+            line = lines[0]
+            np.testing.assert_allclose(line.get_xdata(), [65.263, -65.263], atol=1e-3)
+            np.testing.assert_allclose(line.get_ydata(), [-495.722, 495.722], atol=1e-3)
+            self.assertEqual(line.get_linewidth(), 0.8)
+            self.assertEqual(line.get_zorder(), 0)
+            other_artists = [
+                artist
+                for artist in [*fig.axes[0].lines, *fig.axes[0].collections]
+                if artist.get_label() != "磁北"
+            ]
+            self.assertTrue(all(line.get_zorder() < artist.get_zorder() for artist in other_artists))
+            legend_labels = [text.get_text() for text in fig.axes[0].get_legend().get_texts()]
+            self.assertEqual(legend_labels[-1], "磁北")
+
+    def test_line_does_not_change_view_limits(self) -> None:
+        """表示範囲より長い磁北の線を描いても表示範囲は変わらない"""
+        with mock.patch.object(make_graph, "plot_magnetic_north"):
+            references = self.figures(7.5)
+        figures = self.figures(7.5)
+        for fig, reference in zip(figures, references, strict=True):
+            self.assertEqual(len(magnetic_north_lines(reference)), 0)
+            ax = fig.axes[0]
+            # 描画時に自動スケールがやり直されても範囲が変わらないことを確認する
+            fig.canvas.draw()
+            reference.canvas.draw()
+            np.testing.assert_allclose(ax.get_xlim(), reference.axes[0].get_xlim())
+            np.testing.assert_allclose(ax.get_ylim(), reference.axes[0].get_ylim())
+            # 線の両端は表示範囲の外にある
+            y_south, y_north = magnetic_north_lines(fig)[0].get_ydata()
+            self.assertLess(y_south, ax.get_ylim()[0])
+            self.assertGreater(y_north, ax.get_ylim()[1])
 
 
 class TestMakeGraph(unittest.TestCase):
@@ -103,8 +183,8 @@ class TestMakeGraph(unittest.TestCase):
         ]
         figures = [
             altitude_downrange_figure(trajectory),
-            landing_figure(landing, site),
-            fall_dispersion_figure(dispersion, site, parachute=False),
+            landing_figure(landing, site, 7.5),
+            fall_dispersion_figure(dispersion, site, 7.5, parachute=False),
         ]
         for fig in figures:
             self.assertEqual(fig.axes[0].get_aspect(), 1)

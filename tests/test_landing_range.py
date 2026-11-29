@@ -31,6 +31,29 @@ class TestLandingRange(unittest.TestCase):
 
         # ループの確認
         self.assertEqual(len(landing_range.loops), 0)
+        self.assertEqual(len(landing_range.lines), 0)
+
+    def test_append_line(self) -> None:
+        """線の追加テスト"""
+        landing_range = LandingRange(self.name, self.lat_0, self.lon_0)
+        line_name = "磁北"
+        points_north_east = [(-495.7, 65.3), (495.7, -65.3)]
+
+        landing_range.append_line(points_north_east, line_name)
+
+        # ループには追加されない
+        self.assertEqual(len(landing_range.loops), 0)
+        self.assertEqual(len(landing_range.lines), 1)
+        line = landing_range.lines[0]
+        self.assertEqual(line.name, line_name)
+        self.assertEqual(len(line.points), len(points_north_east))
+
+        for point, (north, east) in zip(line.points, points_north_east, strict=True):
+            self.assertAlmostEqual(point.north, north, delta=self.tolerance)
+            self.assertAlmostEqual(point.east, east, delta=self.tolerance)
+            lat, lon = from_north_east_to_lat_lon(north, east, self.lat_0, self.lon_0)
+            self.assertAlmostEqual(point.latitude, lat, delta=self.tolerance)
+            self.assertAlmostEqual(point.longitude, lon, delta=self.tolerance)
 
     def test_append_loop(self) -> None:
         """ループの追加テスト"""

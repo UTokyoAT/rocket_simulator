@@ -66,4 +66,5 @@ def read(folder_path: Path) -> Config:
         np.array(js["first_gravity_center"]),
         np.array(js["end_gravity_center"]),
         js["length"],
+        js["magnetic_declination"],
     )
