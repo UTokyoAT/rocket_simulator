@@ -38,6 +38,10 @@ def write(path: Path, graphs: Graphs) -> None:
         path / "ideal_rotation_figure.png",
     )
     plt.close(graphs.ideal_rotation_figure)
+    graphs.ideal_angle_of_attack_figure.savefig(
+        path / "ideal_angle_of_attack_figure.png",
+    )
+    plt.close(graphs.ideal_angle_of_attack_figure)
     graphs.nominal_dynamic_pressure.savefig(
         path / "nominal_dynamic_pressure.png",
     )
@@ -66,6 +70,10 @@ def write(path: Path, graphs: Graphs) -> None:
         path / "nominal_rotation_figure.png",
     )
     plt.close(graphs.nominal_rotation_figure)
+    graphs.nominal_angle_of_attack_figure.savefig(
+        path / "nominal_angle_of_attack_figure.png",
+    )
+    plt.close(graphs.nominal_angle_of_attack_figure)
     graphs.nominal_wind_figure.savefig(
         path / "nominal_wind_figure.png",
     )

@@ -50,6 +50,7 @@ class Graphs:
     ideal_stability_figure: Figure
     ideal_acceleration_figure: Figure
     ideal_rotation_figure: Figure
+    ideal_angle_of_attack_figure: Figure
     nominal_dynamic_pressure: Figure
     nominal_air_velocity_figure: Figure
     nominal_altitude_downrange_figure: Figure
@@ -57,6 +58,7 @@ class Graphs:
     nominal_landing_figure: Figure
     nominal_acceleration_figure: Figure
     nominal_rotation_figure: Figure
+    nominal_angle_of_attack_figure: Figure
     nominal_wind_figure: Figure
     fall_dispersion_figure_parachute_off: dict[float, Figure]
     fall_dispersion_figure_parachute_on: dict[float, Figure]
@@ -193,6 +195,25 @@ def acceleration_figure(data: pd.DataFrame) -> Figure:
     return fig
 
 
+def angle_of_attack_degrees(data: pd.DataFrame) -> pd.Series:
+    """順風迎角[deg]。対気速度が機体の+z側にあるとき正。"""
+    airspeed = data[["velocity_air_body_frame_x", "velocity_air_body_frame_y", "velocity_air_body_frame_z"]].to_numpy()
+    return pd.Series(np.rad2deg(np.arctan2(airspeed[:, 2], airspeed[:, 0])), index=data.index)
+
+
+def angle_of_attack_figure(data: pd.DataFrame) -> Figure:
+    data = data[~data["on_launcher"]]
+    burning, coasting = burning_coasting_division(data)
+    fig, ax = plt.subplots()
+    ax.plot(burning["time"], angle_of_attack_degrees(burning), label="burning")
+    ax.plot(coasting["time"], angle_of_attack_degrees(coasting), label="coasting")
+    ax.legend()
+    ax.set_xlabel("時刻/s")
+    ax.set_ylabel("順風迎角/deg")
+    ax.grid(which="both")
+    return fig
+
+
 def rotation_figure(data: pd.DataFrame) -> Figure:
     burning, coasting = burning_coasting_division(data)
     fig, ax = plt.subplots()
@@ -283,6 +304,7 @@ def make_graph(result: ResultForReport, site: LaunchSite) -> Graphs:
         ideal_stability_figure=stability_figure(result, result.result_ideal_parachute_off),
         ideal_acceleration_figure=acceleration_figure(result.result_ideal_parachute_off),
         ideal_rotation_figure=rotation_figure(result.result_ideal_parachute_off),
+        ideal_angle_of_attack_figure=angle_of_attack_figure(result.result_ideal_parachute_off),
         nominal_dynamic_pressure=dynamic_pressure_figure(result.result_nominal_parachute_off),
         nominal_air_velocity_figure=air_velocity_figure(result.result_nominal_parachute_off),
         nominal_altitude_downrange_figure=altitude_downrange_figure(result.result_nominal_parachute_off),
@@ -290,6 +312,7 @@ def make_graph(result: ResultForReport, site: LaunchSite) -> Graphs:
         nominal_landing_figure=landing_figure(result.result_nominal_parachute_off, site, magnetic_declination),
         nominal_acceleration_figure=acceleration_figure(result.result_nominal_parachute_off),
         nominal_rotation_figure=rotation_figure(result.result_nominal_parachute_off),
+        nominal_angle_of_attack_figure=angle_of_attack_figure(result.result_nominal_parachute_off),
         nominal_wind_figure=wind_figure(result.context_nominal),
         fall_dispersion_figure_parachute_off=generate_all_fall_dispersion_figures(result, site, parachute=False),
         fall_dispersion_figure_parachute_on=generate_all_fall_dispersion_figures(result, site, parachute=True),
