@@ -15,6 +15,7 @@ from src.geography.launch_site import LaunchSite
 from src.make_report import make_graph
 from src.make_report.make_graph import (
     altitude_downrange_figure,
+    angle_of_attack_figure,
     dynamic_pressure_figure,
     fall_dispersion_figure,
     landing_figure,
@@ -94,9 +95,7 @@ class TestMagneticNorthPlot(unittest.TestCase):
             self.assertEqual(line.get_linewidth(), 0.8)
             self.assertEqual(line.get_zorder(), 0)
             other_artists = [
-                artist
-                for artist in [*fig.axes[0].lines, *fig.axes[0].collections]
-                if artist.get_label() != "磁北"
+                artist for artist in [*fig.axes[0].lines, *fig.axes[0].collections] if artist.get_label() != "磁北"
             ]
             self.assertTrue(all(line.get_zorder() < artist.get_zorder() for artist in other_artists))
             legend_labels = [text.get_text() for text in fig.axes[0].get_legend().get_texts()]
@@ -149,6 +148,44 @@ class TestMakeGraph(unittest.TestCase):
         burning = data[data["burning"]]
         np_rotation_x = burning["rotation_x"].to_numpy()
         self.assertEqual(list(fig.axes[0].get_lines()[0].get_ydata()), list(np_rotation_x))
+
+    def test_angle_of_attack_figure_converts_airspeed_to_degrees(self) -> None:
+        data = pd.DataFrame(
+            [
+                {
+                    "time": 0.0,
+                    "burning": True,
+                    "on_launcher": True,
+                    "velocity_air_body_frame_x": 0.0,
+                    "velocity_air_body_frame_y": 0.0,
+                    "velocity_air_body_frame_z": 1.0,
+                },
+                {
+                    "time": 0.5,
+                    "burning": True,
+                    "on_launcher": False,
+                    "velocity_air_body_frame_x": 1.0,
+                    "velocity_air_body_frame_y": 0.0,
+                    "velocity_air_body_frame_z": 1.0,
+                },
+                {
+                    "time": 1.0,
+                    "burning": False,
+                    "on_launcher": False,
+                    "velocity_air_body_frame_x": 1.0,
+                    "velocity_air_body_frame_y": 1.0,
+                    "velocity_air_body_frame_z": -1.0,
+                },
+            ],
+        )
+        fig = angle_of_attack_figure(data)
+        labels = [line.get_label() for line in fig.axes[0].get_lines()]
+        self.assertEqual(labels, ["burning", "coasting"])
+        burning_angle = fig.axes[0].get_lines()[0].get_ydata()
+        coasting_angle = fig.axes[0].get_lines()[1].get_ydata()
+        self.assertEqual(len(burning_angle), 1)
+        self.assertAlmostEqual(burning_angle[0], 45.0)
+        self.assertAlmostEqual(coasting_angle[0], -45.0)
 
     def test_spatial_figures_use_equal_aspect(self) -> None:
         trajectory = pd.DataFrame(
