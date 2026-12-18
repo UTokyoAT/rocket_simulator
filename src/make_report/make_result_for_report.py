@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from src import config_read
 from src.core import simple_simulation
 from src.core.config import Config
 from src.core.simulation_context import SimulationContext
@@ -33,7 +34,10 @@ def changed_config(original: Config, setting: Setting) -> Config:
     config = copy.deepcopy(original)
     config.first_elevation = setting.launcher_elevation
     config.wind.wind_speed = setting.wind_speed
-    config.wind.wind_direction = setting.wind_direction
+    config.wind.wind_direction = config_read.magnetic_to_true_azimuth(
+        setting.wind_direction,
+        original.magnetic_declination,
+    )
     return config
 
 

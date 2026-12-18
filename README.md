@@ -29,7 +29,7 @@ uv run python -m scripts.make_report
 
 風向[deg]
 
-真北を0として時計回りに計る。真方位を用いる。first_azimuth とは基準が異なり、磁北基準ではない。
+磁北を0として時計回りに計る。読み込み時に magnetic_declination を用いて真方位へ変換する。
 
 #### wind_reference_height
 
@@ -94,7 +94,7 @@ I_xx, I_yy, I_zz, I_zy, I_xz, I_xy
 
 #### magnetic_declination
 
-磁気偏角[deg]。西偏を正とする。日本ではおよそ7〜8。true azimuth = (first_azimuth - magnetic_declination) mod 360 として真方位を求める。
+磁気偏角[deg]。西偏を正とする。日本ではおよそ7〜8。true azimuth = (磁気方位 - magnetic_declination) mod 360 として真方位を求める。first_azimuth と風向に用いる。
 
 #### first_roll
 
@@ -124,7 +124,7 @@ I_xx, I_yy, I_zz, I_zy, I_xz, I_xy
 
 #### wind_direction_nominal
 
-ノミナルフライトにおける風向[deg]
+ノミナルフライトにおける風向[deg] 磁北を0として時計回りに計る。シミュレーションへ渡すときに magnetic_declination を用いて真方位へ変換する。
 
 #### wind_speed_list
 
@@ -132,7 +132,7 @@ I_xx, I_yy, I_zz, I_zy, I_xz, I_xy
 
 #### wind_direction_list
 
-風向のリスト[deg]
+風向のリスト[deg] 磁北を0として時計回りに計る。シミュレーションへ渡すときに magnetic_declination を用いて真方位へ変換する。
 
 #### launcher_elevation_list
 

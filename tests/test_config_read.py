@@ -20,6 +20,10 @@ class TestConfigRead(unittest.TestCase):
         config = config_read.read(Path("config_sample"))
         self.assertAlmostEqual(config.first_azimuth, 27.5)
 
+    def test_wind_direction_converted_from_sample(self) -> None:
+        config = config_read.read(Path("config_sample"))
+        self.assertAlmostEqual(config.wind.wind_direction, 307.5)
+
 
 if __name__ == "__main__":
     unittest.main()

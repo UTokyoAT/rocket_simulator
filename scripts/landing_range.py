@@ -11,7 +11,10 @@ from src.core.simulation_result import SimulationResult
 def simulate(wind_direction: float, wind_speed: float) -> tuple[SimulationResult, SimulationResult]:
     config_path = Path("config")
     config = config_read.read(config_path)
-    config.wind.wind_direction = wind_direction
+    config.wind.wind_direction = config_read.magnetic_to_true_azimuth(
+        wind_direction,
+        config.magnetic_declination,
+    )
     config.wind.wind_speed = wind_speed
     return simple_simulation.simulate(config)
 

@@ -15,7 +15,7 @@ def wind_velocity_power(
         reference_height (float): 基準高度
         wind_speed (float): 基準高度での風速
         exponent (float): べき定数
-        wind_direction (float): 風上の方位角[deg]
+        wind_direction (float): 真北基準の風上方位[deg]。真北を0として時計回りに計る
 
     Returns:
         t.Callable[[float],np.ndarray]: 高度から風速への関数
