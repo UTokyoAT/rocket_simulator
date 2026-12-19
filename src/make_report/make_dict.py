@@ -94,14 +94,11 @@ def stability(config: Config) ->dict:
     }
 
 def acceleration(data: pd.DataFrame) ->dict:
-    acc_norm = np.sqrt(data["acceleration_body_frame_x"]**2
-                + data["acceleration_body_frame_y"]**2
-                + data["acceleration_body_frame_z"]**2)
-    max_idx = acc_norm.idxmax()    #acc_normが最大のインデックス
-    max_acc = data.loc[max_idx]  #acc_normが最大の行のデータを取得
+    max_idx = data["acceleration_body_frame_x"].idxmax()  # 機軸加速度が最大のインデックス
+    max_acc = data.loc[max_idx]  # 機軸加速度が最大の行のデータを取得
     return {
         "時刻/s": round(max_acc.time, 2),
-        "最大加速度/(m/s^2)": round(acc_norm[max_idx], 2),
+        "最大機軸加速度/(m/s^2)": round(max_acc.acceleration_body_frame_x, 2),
         "高度/m": round(-(max_acc.position_d), 2),
     }
 
