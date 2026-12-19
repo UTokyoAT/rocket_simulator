@@ -6,7 +6,7 @@ import pandas as pd
 from src.core.config import Config, WindPowerLow
 from src.core.simulation_context import SimulationContext
 from src.geography.launch_site import LaunchSite
-from src.make_report.make_dict import dynamic_pressure, make_dict, max_altitude
+from src.make_report.make_dict import acceleration, dynamic_pressure, make_dict, max_altitude
 from src.make_report.result_for_report import ResultForReport
 
 
@@ -122,6 +122,36 @@ class TestMakeDict(unittest.TestCase):
         )
         self.assertEqual(all_time_summary["動圧/kPa"], 9.0)
         self.assertEqual(all_time_summary["対気速度/(m/s)"], 5.0)
+
+    def test_acceleration_uses_max_axial_not_norm(self) -> None:
+        data = pd.DataFrame(
+            [
+                {
+                    "time": 0.5,
+                    "position_d": -10.0,
+                    "acceleration_body_frame_x": 10.0,
+                    "acceleration_body_frame_y": 20.0,
+                    "acceleration_body_frame_z": 0.0,
+                },
+                {
+                    "time": 1.0,
+                    "position_d": -40.0,
+                    "acceleration_body_frame_x": 15.0,
+                    "acceleration_body_frame_y": 0.0,
+                    "acceleration_body_frame_z": 0.0,
+                },
+            ],
+        )
+        summary = acceleration(data)
+        self.assertEqual(
+            summary,
+            {
+                "時刻/s": 1.0,
+                "最大機軸加速度/(m/s^2)": 15.0,
+                "高度/m": 40.0,
+            },
+        )
+        self.assertNotIn("最大加速度/(m/s^2)", summary)
 
     def test_make_dict_reports_airspeed_and_burning_dynamic_pressure(self) -> None:
         data = flight_data()
