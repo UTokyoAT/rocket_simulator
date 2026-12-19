@@ -40,7 +40,7 @@ def read(folder_path: Path) -> Config:
         js["wind_reference_height"],
         js["wind_speed"],
         js["wind_exponent"],
-        js["wind_direction"],
+        magnetic_to_true_azimuth(js["wind_direction"], js["magnetic_declination"]),
     )
     return Config(
         mass_df,
