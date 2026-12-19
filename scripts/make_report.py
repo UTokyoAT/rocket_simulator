@@ -83,24 +83,45 @@ def write_row_data(result: ResultForReport) -> None:
         index=False,
     )
 
+
     # 追加2：高度別風速モデルCSV
     wind_model_rows = []
 
     for altitude in np.arange(0, 500, 1):
         wind_vector = result.context_nominal.wind(float(altitude))
 
+        # 風速成分
+        # wind_vector[0]：北方向（North）
+        # wind_vector[1]：東方向（East）
+        v = wind_vector[0]
+        u = wind_vector[1]
+
+        # 水平方向の風速
+        vel = np.hypot(u, v)
+
+        # 風向（風が吹いてくる方向）
+        # 北を0度、東を90度として時計回り
+        if vel == 0:
+            direction = np.nan
+        else:
+            direction = np.degrees(
+                np.arctan2(-u, -v)
+            ) % 360
+
         wind_model_rows.append({
-            "altitude": altitude,
-            "wind_speed": np.linalg.norm(wind_vector),
-            "wind_n": wind_vector[0],
-            "wind_e": wind_vector[1],
-            "wind_d": wind_vector[2],
+            "alt(高度) [m]": altitude,
+            "u(東への風が正) [m/s]": u,
+            "v(北への風が正) [m/s]": v,
+            "vel(風速) [m/s]": vel,
+            "dir(風向) [deg]": direction,
         })
 
     pd.DataFrame(wind_model_rows).to_csv(
         output_dir / "wind_model.csv",
         index=False,
+        encoding="utf-8-sig",
     )
+
 
 
 def write_landing_range_kml(
