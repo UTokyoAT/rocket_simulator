@@ -6,6 +6,8 @@
 
     "CA": 0.45,
     "CN_alpha":7.87,
+    "C_Mq": 0,
+    "C_lp": 0,
     "body_diameter":0.104,
     "wind_center": [0.393, 0, 0],
     "dt":1e-2,

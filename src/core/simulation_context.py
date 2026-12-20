@@ -20,8 +20,14 @@ class SimulationContext:
     """軸力係数"""
     CN_alpha: float
     """単位なす角あたりの法線力係数"""
+    C_Mq: float
+    """ピッチ/ヨー減衰モーメント係数"""
+    C_lp: float
+    """ロール減衰モーメント係数"""
     body_area: float
     """断面積"""
+    length: float
+    """ロケットの全長"""
     wind_center: np.ndarray
     """風圧中心"""
     dt: float
@@ -57,7 +63,10 @@ class SimulationContext:
         )
         self.CA = config.CA
         self.CN_alpha = config.CN_alpha
+        self.C_Mq = config.C_Mq
+        self.C_lp = config.C_lp
         self.body_area = config.body_area
+        self.length = config.length
         self.wind_center = config.wind_center
         self.dt = config.dt
         self.launcher_length = config.launcher_length

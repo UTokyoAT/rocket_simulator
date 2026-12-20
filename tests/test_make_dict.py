@@ -5,6 +5,7 @@ import pandas as pd
 
 from src.core.config import Config, WindPowerLow
 from src.core.simulation_context import SimulationContext
+from src.geography.geography import Point
 from src.geography.launch_site import LaunchSite
 from src.make_report.make_dict import acceleration, dynamic_pressure, make_dict, max_altitude
 from src.make_report.result_for_report import ResultForReport
@@ -166,6 +167,8 @@ class TestMakeDict(unittest.TestCase):
             thrust=pd.DataFrame({"thrust": [100.0, 0.0]}, index=[0.0, 1.0]),
             CA=0.5,
             CN_alpha=2.0,
+            C_Mq=0.0,
+            C_lp=0.0,
             body_area=0.01,
             wind_center=np.array([0.4, 0.0, 0.0]),
             dt=0.01,
@@ -202,6 +205,82 @@ class TestMakeDict(unittest.TestCase):
         self.assertEqual(summary["ideal_dynamic_pressure"]["動圧/kPa"], 2.5)
         self.assertEqual(summary["nominal_dynamic_pressure"]["動圧/kPa"], 2.5)
         self.assertEqual(summary["ideal_dynamic_pressure"]["対気速度/(m/s)"], 10.0)
+
+    def test_make_dict_reports_nominal_parachute_on_landing(self) -> None:
+        data_off = flight_data()
+        data_on = flight_data()
+        data_on.loc[data_on.index[-1], "position_n"] = 50.0
+        data_on.loc[data_on.index[-1], "position_e"] = 0.0
+        data_on.loc[data_on.index[-1], "time"] = 20.0
+        config = Config(
+            mass=pd.DataFrame({"mass": [10.0, 9.0]}, index=[0.0, 1.0]),
+            wind=WindPowerLow(
+                reference_height=10.0,
+                wind_speed=5.0,
+                exponent=7.0,
+                wind_direction=45.0,
+            ),
+            thrust=pd.DataFrame({"thrust": [100.0, 0.0]}, index=[0.0, 1.0]),
+            CA=0.5,
+            CN_alpha=2.0,
+            C_Mq=0.0,
+            C_lp=0.0,
+            body_area=0.01,
+            wind_center=np.array([0.4, 0.0, 0.0]),
+            dt=0.01,
+            launcher_length=3.0,
+            inertia_tensor_xx=1.0,
+            inertia_tensor_yy=1.0,
+            inertia_tensor_zz=0.1,
+            inertia_tensor_zy=0.0,
+            inertia_tensor_xz=0.0,
+            inertia_tensor_xy=0.0,
+            first_elevation=80.0,
+            first_azimuth=0.0,
+            first_roll=0.0,
+            parachute_terminal_velocity=5.0,
+            parachute_delay_time=2.0,
+            first_gravity_center=np.array([0.5, 0.0, 0.0]),
+            end_gravity_center=np.array([0.55, 0.0, 0.0]),
+            length=1.0,
+            magnetic_declination=0.0,
+        )
+        result = ResultForReport(
+            config_nominal=config,
+            context_nominal=SimulationContext(config),
+            result_ideal_parachute_off=data_off,
+            result_ideal_parachute_on=data_off,
+            result_nominal_parachute_off=data_off,
+            result_nominal_parachute_on=data_on,
+            result_by_launcher_elevation=[],
+        )
+        site = LaunchSite.from_lat_lon(35.0, 135.0, [(35.01, 135.0), (35.01, 135.01), (35.0, 135.01)])
+        summary = make_dict(result, site, config)
+        off_point = Point.from_north_east(300.0, 400.0, 35.0, 135.0)
+        on_point = Point.from_north_east(50.0, 0.0, 35.0, 135.0)
+        self.assertEqual(
+            summary["nominal_landing"],
+            {
+                "時刻/s": 15.5,
+                "着地点緯度": off_point.latitude,
+                "着地点経度": off_point.longitude,
+                "ダウンレンジ/m": 500.0,
+            },
+        )
+        self.assertEqual(
+            summary["nominal_landing_parachute_on"],
+            {
+                "時刻/s": 20.0,
+                "着地点緯度": on_point.latitude,
+                "着地点経度": on_point.longitude,
+                "ダウンレンジ/m": 50.0,
+            },
+        )
+        keys = list(summary)
+        self.assertEqual(
+            keys.index("nominal_landing_parachute_on"),
+            keys.index("nominal_landing") + 1,
+        )
 
 
 if __name__ == "__main__":

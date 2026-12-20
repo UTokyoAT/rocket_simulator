@@ -19,6 +19,8 @@ class Config:
     thrust: pd.DataFrame
     CA: float
     CN_alpha: float
+    C_Mq: float
+    C_lp: float
     body_area: float
     wind_center: np.ndarray
     dt: float

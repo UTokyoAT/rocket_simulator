@@ -112,6 +112,7 @@ def make_dict(result: ResultForReport, site: LaunchSite, config: Config) -> dict
     nominal_dynamic_pressure = dynamic_pressure(result.result_nominal_parachute_off, through_all_time=False)
     nominal_max_altitude = max_altitude(result.result_nominal_parachute_off)
     nominal_landing = landing(result.result_nominal_parachute_off, site)
+    nominal_landing_parachute_on = landing(result.result_nominal_parachute_on, site)
     nominal_stability = stability(config)
     nominal_acceleration = acceleration(result.result_nominal_parachute_off)
 
@@ -125,6 +126,7 @@ def make_dict(result: ResultForReport, site: LaunchSite, config: Config) -> dict
     "nominal_dynamic_pressure": nominal_dynamic_pressure,
     "nominal_max_altitude": nominal_max_altitude,
     "nominal_landing": nominal_landing,
+    "nominal_landing_parachute_on": nominal_landing_parachute_on,
     "nominal_stability": nominal_stability,
     "nominal_acceleration": nominal_acceleration,
     }

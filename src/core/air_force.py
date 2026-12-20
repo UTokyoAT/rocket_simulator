@@ -109,6 +109,38 @@ def air_force_moment(force: np.ndarray, wind_center: np.ndarray) -> np.ndarray:
     return np.cross(wind_center, force)
 
 
+def damping_moment(
+    rotation: np.ndarray,
+    airspeed: np.ndarray,
+    air_density: float,
+    body_area: float,
+    length: float,
+    c_mq: float,
+    c_lp: float,
+) -> np.ndarray:
+    """ピッチ/ヨーおよびロールの減衰モーメントを計算する
+
+    無次元角速度は q_hat = q L / (2V), p_hat = p L / (2V) とする。
+    モーメントは M = C_M * (1/2) rho V^2 S L より
+    M_i = C * omega_i * (1/4) rho V S L^2 となる。
+
+    Args:
+        rotation (np.ndarray): 剛体系での角速度
+        airspeed (np.ndarray): 剛体系での対気速度
+        air_density (float): 空気密度
+        body_area (float): 代表面積
+        length (float): 代表長さ
+        c_mq (float): ピッチ/ヨー減衰モーメント係数
+        c_lp (float): ロール減衰モーメント係数
+
+    Returns:
+        np.ndarray: 剛体系での減衰モーメント
+    """
+    speed = float(np.linalg.norm(airspeed, ord=2))
+    scale = 0.25 * air_density * speed * body_area * length**2
+    return scale * np.array([c_lp * rotation[0], c_mq * rotation[1], c_mq * rotation[2]])
+
+
 def normal_force_coefficient(angle_of_attack: float, cn_alpha: float) -> float:
     """法線方向の力係数を計算する
 
@@ -186,6 +218,15 @@ def calculate(
     # 風圧中心から重心位置へのベクトルを計算
     wind_center_from_gravity = context.wind_center - gravity_center_pos
     moment = air_force_moment(air_force, wind_center_from_gravity)
+    moment = moment + damping_moment(
+        rocket_state.rotation,
+        velocity_air_body_frame,
+        air_density,
+        context.body_area,
+        context.length,
+        context.C_Mq,
+        context.C_lp,
+    )
     dynamic_pressure_ = dynamic_pressure(velocity_air_body_frame, air_density)
     return AirForceResult(
         force=air_force,

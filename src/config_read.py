@@ -48,6 +48,8 @@ def read(folder_path: Path) -> Config:
         thrust_df,
         js["CA"],
         js["CN_alpha"],
+        js["C_Mq"],
+        js["C_lp"],
         js["body_diameter"] ** 2 / 4 * np.pi,
         np.array(js["wind_center"]),
         js["dt"],

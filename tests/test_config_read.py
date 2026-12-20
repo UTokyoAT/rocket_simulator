@@ -24,6 +24,11 @@ class TestConfigRead(unittest.TestCase):
         config = config_read.read(Path("config_sample"))
         self.assertAlmostEqual(config.wind.wind_direction, 307.5)
 
+    def test_damping_coefficients_from_sample(self) -> None:
+        config = config_read.read(Path("config_sample"))
+        self.assertEqual(config.C_Mq, 0)
+        self.assertEqual(config.C_lp, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
