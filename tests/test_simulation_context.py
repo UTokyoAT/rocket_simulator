@@ -37,6 +37,8 @@ class TestSimulationContext(unittest.TestCase):
             thrust=self.thrust_df,
             CA=0.5,
             CN_alpha=2.0,
+            C_Mq=0.0,
+            C_lp=0.0,
             body_area=0.01,
             wind_center=np.array([0.0, 0.0, 0.5]),
             dt=0.01,
@@ -65,7 +67,10 @@ class TestSimulationContext(unittest.TestCase):
         # 各属性が正しく初期化されているか確認
         self.assertEqual(sim_context.CA, 0.5)
         self.assertEqual(sim_context.CN_alpha, 2.0)
+        self.assertEqual(sim_context.C_Mq, 0.0)
+        self.assertEqual(sim_context.C_lp, 0.0)
         self.assertEqual(sim_context.body_area, 0.01)
+        self.assertEqual(sim_context.length, 1.0)
         wind_center_expected = np.array([0.0, 0.0, 0.5])
         np.testing.assert_array_equal(sim_context.wind_center, wind_center_expected)
         self.assertEqual(sim_context.dt, 0.01)

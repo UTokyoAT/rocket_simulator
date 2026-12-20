@@ -67,6 +67,67 @@ class TestAirForce(unittest.TestCase):
         result = af.air_force_moment(force, wind_center)
         np.testing.assert_array_almost_equal(result, [3, -6, 3])
 
+    def test_damping_moment_magnitude(self) -> None:
+        rotation = np.array([1.0, 2.0, 3.0])
+        airspeed = np.array([4.0, 0.0, 0.0])
+        air_density = 2.0
+        body_area = 0.5
+        length = 2.0
+        c_mq = -4.0
+        c_lp = -2.0
+        result = af.damping_moment(
+            rotation,
+            airspeed,
+            air_density,
+            body_area,
+            length,
+            c_mq,
+            c_lp,
+        )
+        scale = 0.25 * air_density * 4.0 * body_area * length**2
+        expected = scale * np.array([c_lp * 1.0, c_mq * 2.0, c_mq * 3.0])
+        np.testing.assert_array_almost_equal(result, expected)
+
+    def test_damping_moment_opposes_rotation(self) -> None:
+        rotation = np.array([1.0, 2.0, -3.0])
+        airspeed = np.array([10.0, 0.0, 0.0])
+        result = af.damping_moment(
+            rotation,
+            airspeed,
+            1.204,
+            0.01,
+            1.0,
+            -5.0,
+            -3.0,
+        )
+        self.assertLess(result[0] * rotation[0], 0.0)
+        self.assertLess(result[1] * rotation[1], 0.0)
+        self.assertLess(result[2] * rotation[2], 0.0)
+
+    def test_damping_moment_zero_when_not_rotating(self) -> None:
+        result = af.damping_moment(
+            np.zeros(3),
+            np.array([10.0, 1.0, 0.0]),
+            1.204,
+            0.01,
+            1.0,
+            -5.0,
+            -3.0,
+        )
+        np.testing.assert_array_almost_equal(result, np.zeros(3))
+
+    def test_damping_moment_zero_airspeed(self) -> None:
+        result = af.damping_moment(
+            np.array([1.0, 2.0, 3.0]),
+            np.zeros(3),
+            1.204,
+            0.01,
+            1.0,
+            -5.0,
+            -3.0,
+        )
+        np.testing.assert_array_almost_equal(result, np.zeros(3))
+
     def test_parachute_force(self) -> None:
         parachute_terminal_velocity = 10
         mass = 3
@@ -97,6 +158,8 @@ class TestAirForce(unittest.TestCase):
             thrust=thrust_df,
             CA=0.5,
             CN_alpha=2.0,
+            C_Mq=0.0,
+            C_lp=0.0,
             body_area=0.01,
             wind_center=np.array([0.0, 0.0, 0.5]),
             dt=0.01,
@@ -168,6 +231,44 @@ class TestAirForce(unittest.TestCase):
         wind_center_from_gravity = self.context.wind_center - gravity_center_pos
         expected_moment = np.cross(wind_center_from_gravity, result.force)
         np.testing.assert_array_almost_equal(result.moment, expected_moment)
+
+    def test_calculate_adds_damping_moment(self) -> None:
+        """減衰モーメントが静的モーメントへ加算されることを確認する"""
+        self.config.C_Mq = -5.0
+        self.config.C_lp = -3.0
+        self.context = SimulationContext(self.config)
+
+        posture = qu.from_euler_angle(5.0, 90.0, 0.0)
+        position = np.array([0.0, 0.0, -100.0])
+        velocity = np.array([10.0, 0.0, 0.0])
+        rotation = np.array([1.0, 2.0, -1.5])
+        rocket_state = RocketState(
+            position=position,
+            velocity=velocity,
+            posture=posture,
+            rotation=rotation,
+        )
+
+        result = af.calculate(
+            rocket_state=rocket_state,
+            context=self.context,
+            parachute_on=False,
+            t=0.0,
+        )
+
+        gravity_center_pos = self.context.gravity_center(0.0)
+        wind_center_from_gravity = self.context.wind_center - gravity_center_pos
+        static_moment = np.cross(wind_center_from_gravity, result.force)
+        damping = af.damping_moment(
+            rotation,
+            result.velocity_air_body_frame,
+            1.204,
+            self.context.body_area,
+            self.context.length,
+            self.context.C_Mq,
+            self.context.C_lp,
+        )
+        np.testing.assert_array_almost_equal(result.moment, static_moment + damping)
 
     def test_calculate_with_parachute(self) -> None:
         """パラシュート展開時のcalculate関数のテスト"""

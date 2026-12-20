@@ -19,6 +19,8 @@ def config_with_declination(declination: float) -> Config:
         thrust=pd.DataFrame({"thrust": [100.0]}, index=[0.0]),
         CA=0.5,
         CN_alpha=2.0,
+        C_Mq=0.0,
+        C_lp=0.0,
         body_area=0.01,
         wind_center=np.array([0.0, 0.0, 0.0]),
         dt=0.01,
