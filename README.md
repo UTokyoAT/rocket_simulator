@@ -15,6 +15,12 @@
 uv run python -m scripts.make_report
 ```
 
+3. 頂点到達以降の対気速度を集計する場合は、続けて下記のコマンドを実行する。結果はoutput/summary.jsonに出力される。
+
+```bash
+uv run python -m scripts.analyze_airspeed
+```
+
 ## コンフィグ設定方法
 
 下記のファイルをconfig/に配置する。
