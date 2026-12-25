@@ -2,6 +2,10 @@ import json
 import shutil
 from pathlib import Path
 
+#two libraries below are added by Kotaro B1
+import numpy as np
+import pandas as pd
+
 from src import config_read, graph_writer, report_config_read
 from src.geography.geography import magnetic_north_line
 from src.geography.kml import landing_range_to_kml, parse_launch_site
@@ -14,6 +18,8 @@ from src.make_report.result_for_report import ResultForReport
 def write_row_data(result: ResultForReport) -> None:
     output_dir = Path("output") / "report" / "raw"
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    # 既存のCSV出力
     result.result_ideal_parachute_off.to_csv(
         output_dir / "ideal_parachute_off.csv",
     )
@@ -26,6 +32,7 @@ def write_row_data(result: ResultForReport) -> None:
     result.result_nominal_parachute_on.to_csv(
         output_dir / "nominal_parachute_on.csv",
     )
+
     for elev_result in result.result_by_launcher_elevation:
         for wind_result in elev_result.result:
             for dir_result in wind_result.result:
@@ -40,6 +47,76 @@ def write_row_data(result: ResultForReport) -> None:
                 dir_result.result_parachute_on.to_csv(
                     output_dir / f"{name}_parachute_on.csv",
                 )
+
+    # 追加1：落下範囲CSV
+    landing_range_rows = []
+
+    for elev_result in result.result_by_launcher_elevation:
+        for wind_result in elev_result.result:
+            for dir_result in wind_result.result:
+                # パラシュートOFF
+                landing_off = dir_result.result_parachute_off.iloc[-1]
+                landing_range_rows.append({
+                    "launcher_elevation": elev_result.launcher_elevation,
+                    "wind_speed": wind_result.wind_speed,
+                    "wind_direction": dir_result.wind_direction,
+                    "parachute": "off",
+                    "position_n": landing_off["position_n"],
+                    "position_e": landing_off["position_e"],
+                    "position_d": landing_off["position_d"],
+                })
+
+                # パラシュートON
+                landing_on = dir_result.result_parachute_on.iloc[-1]
+                landing_range_rows.append({
+                    "launcher_elevation": elev_result.launcher_elevation,
+                    "wind_speed": wind_result.wind_speed,
+                    "wind_direction": dir_result.wind_direction,
+                    "parachute": "on",
+                    "position_n": landing_on["position_n"],
+                    "position_e": landing_on["position_e"],
+                    "position_d": landing_on["position_d"],
+                })
+
+    pd.DataFrame(landing_range_rows).to_csv(
+        output_dir / "landing_range.csv",
+        index=False,
+    )
+
+
+    # 追加2：高度別風速モデルCSV
+    wind_model_rows = []
+
+    for altitude in np.arange(0, 500, 1):
+        wind_vector = result.context_nominal.wind(float(altitude))
+
+        # 風速成分
+        # wind_vector[0]：北方向（North）
+        # wind_vector[1]：東方向（East）
+        v = wind_vector[0]
+        u = wind_vector[1]
+
+        # 水平方向の風速
+        vel = np.hypot(u, v)
+
+        # 風向（風が吹いてくる方向）
+        # 北を0度、東を90度として時計回り
+        direction = np.nan if vel == 0 else np.degrees(np.arctan2(-u, -v)) % 360
+
+        wind_model_rows.append({
+            "alt(高度) [m]": altitude,
+            "u(東への風が正) [m/s]": u,
+            "v(北への風が正) [m/s]": v,
+            "vel(風速) [m/s]": vel,
+            "dir(風向) [deg]": direction,
+        })
+
+    pd.DataFrame(wind_model_rows).to_csv(
+        output_dir / "wind_model.csv",
+        index=False,
+        encoding="utf-8-sig",
+    )
+
 
 
 def write_landing_range_kml(
