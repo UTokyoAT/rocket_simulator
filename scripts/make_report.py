@@ -101,12 +101,7 @@ def write_row_data(result: ResultForReport) -> None:
 
         # 風向（風が吹いてくる方向）
         # 北を0度、東を90度として時計回り
-        if vel == 0:
-            direction = np.nan
-        else:
-            direction = np.degrees(
-                np.arctan2(-u, -v)
-            ) % 360
+        direction = np.nan if vel == 0 else np.degrees(np.arctan2(-u, -v)) % 360
 
         wind_model_rows.append({
             "alt(高度) [m]": altitude,
