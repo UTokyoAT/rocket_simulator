@@ -1,7 +1,7 @@
 import unittest
 
 from src.geography.geography import Point
-from src.geography.kml import landing_range_to_kml, parse_launch_site
+from src.geography.kml import landing_range_to_kml, landing_range_to_submission_kml, parse_launch_site
 from src.geography.landing_range import Folder, LandingRange, Line, Loop
 
 TEST_LAUNCH_SITE_KML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -368,6 +368,89 @@ expected_landing_range_kml_with_wind_speed_colors = """<?xml version="1.0" encod
 </Document>
 </kml>"""  # noqa: E501
 
+expected_submission_landing_range_kml = """<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+	<name>4-8.弾道時落下範囲.kml</name>
+	<open>1</open>
+	<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.6.10201"></atom:link>
+	<StyleMap id="m_ylw-pushpin">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#s_ylw-pushpin</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#s_ylw-pushpin_hl</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Style id="s_ylw-pushpin">
+		<IconStyle>
+			<scale>1.1</scale>
+			<Icon>
+				<href>http://maps.google.com/mapfiles/kml/pushpin/ylw-pushpin.png</href>
+			</Icon>
+			<hotSpot x="20" y="2" xunits="pixels" yunits="pixels"/>
+		</IconStyle>
+		<LineStyle>
+			<color>ff00aaff</color>
+		</LineStyle>
+		<PolyStyle>
+			<color>0000aaff</color>
+		</PolyStyle>
+	</Style>
+	<Style id="s_ylw-pushpin_hl">
+		<IconStyle>
+			<scale>1.3</scale>
+			<Icon>
+				<href>http://maps.google.com/mapfiles/kml/pushpin/ylw-pushpin.png</href>
+			</Icon>
+			<hotSpot x="20" y="2" xunits="pixels" yunits="pixels"/>
+		</IconStyle>
+		<LineStyle>
+			<color>ff00aaff</color>
+		</LineStyle>
+		<PolyStyle>
+			<color>0000aaff</color>
+		</PolyStyle>
+	</Style>
+	<Folder>
+		<name>弾道落下範囲_88deg</name>
+		<Placemark>
+			<name>1m/s</name>
+			<styleUrl>#m_ylw-pushpin</styleUrl>
+			<Polygon>
+				<altitudeMode>relativeToGround</altitudeMode>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							150,40,0 140,30,0 150,40,0
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</Placemark>
+	</Folder>
+	<Folder>
+		<name>弾道落下範囲_86deg</name>
+		<Placemark>
+			<name>2m/s</name>
+			<styleUrl>#m_ylw-pushpin</styleUrl>
+			<Polygon>
+				<altitudeMode>relativeToGround</altitudeMode>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							151,41,0 141,31,0 151,41,0
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</Placemark>
+	</Folder>
+</Document>
+</kml>"""  # noqa: E501
+
 
 class TestKml(unittest.TestCase):
     """KMLファイルのテスト"""
@@ -460,3 +543,31 @@ class TestKml(unittest.TestCase):
         ]
         result = landing_range_to_kml(landing_range)
         self.assertEqual(result, expected_landing_range_kml_with_wind_speed_colors)
+
+    def test_landing_range_to_submission_kml(self) -> None:
+        """提出用KMLはStyleMapと閉じたPolygonで出力される"""
+        landing_range = LandingRange("4-8.弾道時落下範囲.kml", 0, 0)
+        landing_range.folders = [
+            Folder(
+                "弾道落下範囲_88deg",
+                [
+                    Loop(
+                        "1m/s",
+                        [Point.from_lat_lon(40, 150, 0, 0), Point.from_lat_lon(30, 140, 0, 0)],
+                        wind_speed=1,
+                    ),
+                ],
+            ),
+            Folder(
+                "弾道落下範囲_86deg",
+                [
+                    Loop(
+                        "2m/s",
+                        [Point.from_lat_lon(41, 151, 0, 0), Point.from_lat_lon(31, 141, 0, 0)],
+                        wind_speed=2,
+                    ),
+                ],
+            ),
+        ]
+        result = landing_range_to_submission_kml(landing_range)
+        self.assertEqual(result, expected_submission_landing_range_kml)

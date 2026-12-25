@@ -15,6 +15,12 @@
 uv run python -m scripts.make_report
 ```
 
+出力のKMLは `output/report/kml/` に書き出される。
+
+- `landing_range_elevation_{射角}.kml`: 可視化用。風速ごとの色分け、パラシュートON/OFFフォルダ、磁北線を含む
+- `4-8.弾道時落下範囲.kml`: 審査提出用。パラシュートOFFの着地点をPolygonで示す
+- `4-9.減速時落下範囲.kml`: 審査提出用。パラシュートONの着地点をPolygonで示す
+
 ## コンフィグ設定方法
 
 下記のファイルをconfig/に配置する。

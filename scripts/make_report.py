@@ -8,7 +8,7 @@ import pandas as pd
 
 from src import config_read, graph_writer, report_config_read
 from src.geography.geography import magnetic_north_line
-from src.geography.kml import landing_range_to_kml, parse_launch_site
+from src.geography.kml import landing_range_to_kml, landing_range_to_submission_kml, parse_launch_site
 from src.geography.landing_range import LandingRange
 from src.geography.launch_site import LaunchSite
 from src.make_report import make_dict, make_graph, make_result_for_report
@@ -149,6 +149,38 @@ def write_landing_range_kml(
         kml_str = landing_range_to_kml(landing_range)
         output_path = output_dir / f"landing_range_elevation_{elev_result.launcher_elevation}.kml"
         output_path.write_text(kml_str, encoding="utf-8")
+
+    write_submission_landing_range_kml(result, launch_site)
+
+
+def write_submission_landing_range_kml(
+    result: ResultForReport,
+    launch_site: LaunchSite,
+) -> None:
+    """審査提出用の弾道時・減速時落下範囲KMLを出力する
+
+    Args:
+        result: シミュレーション結果
+        launch_site: 発射地点情報
+    """
+    output_dir = Path("output") / "report" / "kml"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    launch_point_latitude = launch_site.launch_point.latitude
+    launch_point_longitude = launch_site.launch_point.longitude
+    submission_files = (
+        ("4-8.弾道時落下範囲.kml", False),
+        ("4-9.減速時落下範囲.kml", True),
+    )
+    for filename, parachute in submission_files:
+        landing_range = LandingRange.from_launcher_elevation_results_for_submission(
+            filename,
+            launch_point_latitude,
+            launch_point_longitude,
+            result.result_by_launcher_elevation,
+            parachute=parachute,
+        )
+        output_path = output_dir / filename
+        output_path.write_text(landing_range_to_submission_kml(landing_range), encoding="utf-8")
 
 
 def run() -> None:
