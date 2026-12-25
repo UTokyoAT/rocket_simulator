@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from src.geography.geography import Point
-from src.make_report.result_for_report import ResultByLauncherElevation
+from src.make_report.result_for_report import ResultByLauncherElevation, ResultByWindDirection
 
 
 @dataclass
@@ -16,6 +16,14 @@ class Loop:
 
 def wind_speed_label(wind_speed: float) -> str:
     return f"{wind_speed:g} m/s"
+
+
+def submission_wind_speed_label(wind_speed: float) -> str:
+    return f"{wind_speed:g}m/s"
+
+
+def submission_folder_name(prefix: str, launcher_elevation: float) -> str:
+    return f"{prefix}_{launcher_elevation:g}deg"
 
 
 def wind_direction_label(wind_direction: float) -> str:
@@ -166,3 +174,53 @@ class LandingRange:
             )
 
         return landing_range
+
+    @classmethod
+    def from_launcher_elevation_results_for_submission(
+        cls,
+        name: str,
+        launch_point_latitude: float,
+        launch_point_longitude: float,
+        results: list[ResultByLauncherElevation],
+        *,
+        parachute: bool,
+    ) -> "LandingRange":
+        """提出用の落下範囲を作成する
+
+        Args:
+            name: 落下範囲の名前
+            launch_point_latitude: 発射地点の緯度
+            launch_point_longitude: 発射地点の経度
+            results: 発射角度ごとの結果
+            parachute: Trueなら減速落下、Falseなら弾道落下
+
+        Returns:
+            LandingRange: 射角ごとのFolderを持つ落下範囲
+        """
+        landing_range = cls(name, launch_point_latitude, launch_point_longitude)
+        folder_prefix = "減速落下範囲" if parachute else "弾道落下範囲"
+        for elev_result in results:
+            folder_name = submission_folder_name(folder_prefix, elev_result.launcher_elevation)
+            for wind_speed_result in sorted(elev_result.result, key=lambda item: item.wind_speed):
+                direction_results = sorted(wind_speed_result.result, key=lambda item: item.wind_direction)
+                points = [
+                    _submission_landing_position(item, parachute=parachute) for item in direction_results
+                ]
+                landing_range.append_loop_to_folder(
+                    folder_name,
+                    points,
+                    submission_wind_speed_label(wind_speed_result.wind_speed),
+                    wind_speed_result.wind_speed,
+                )
+        return landing_range
+
+
+def _submission_landing_position(
+    wind_direction_result: ResultByWindDirection,
+    *,
+    parachute: bool,
+) -> tuple[float, float]:
+    result = (
+        wind_direction_result.result_parachute_on if parachute else wind_direction_result.result_parachute_off
+    )
+    return get_last_position(result)

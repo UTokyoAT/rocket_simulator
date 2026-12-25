@@ -264,3 +264,112 @@ def landing_range_to_kml(landing_range: LandingRange) -> str:
     features = "\n".join(part for part in place_marks if part)
     body = [part for part in (styles_kml(landing_range, style_ids), features) if part]
     return kml_template.format(name=landing_range.name, place_marks="\n".join(body))
+
+
+SUBMISSION_STYLE_MAP_ID = "m_ylw-pushpin"
+SUBMISSION_KML_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+	<name>{name}</name>
+	<open>1</open>
+	<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.6.10201"></atom:link>
+	<StyleMap id="m_ylw-pushpin">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#s_ylw-pushpin</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#s_ylw-pushpin_hl</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Style id="s_ylw-pushpin">
+		<IconStyle>
+			<scale>1.1</scale>
+			<Icon>
+				<href>http://maps.google.com/mapfiles/kml/pushpin/ylw-pushpin.png</href>
+			</Icon>
+			<hotSpot x="20" y="2" xunits="pixels" yunits="pixels"/>
+		</IconStyle>
+		<LineStyle>
+			<color>ff00aaff</color>
+		</LineStyle>
+		<PolyStyle>
+			<color>0000aaff</color>
+		</PolyStyle>
+	</Style>
+	<Style id="s_ylw-pushpin_hl">
+		<IconStyle>
+			<scale>1.3</scale>
+			<Icon>
+				<href>http://maps.google.com/mapfiles/kml/pushpin/ylw-pushpin.png</href>
+			</Icon>
+			<hotSpot x="20" y="2" xunits="pixels" yunits="pixels"/>
+		</IconStyle>
+		<LineStyle>
+			<color>ff00aaff</color>
+		</LineStyle>
+		<PolyStyle>
+			<color>0000aaff</color>
+		</PolyStyle>
+	</Style>
+{folders}
+</Document>
+</kml>"""  # noqa: E501
+SUBMISSION_FOLDER_TEMPLATE = """	<Folder>
+		<name>{name}</name>
+{place_marks}
+	</Folder>"""
+SUBMISSION_PLACE_MARK_TEMPLATE = """		<Placemark>
+			<name>{name}</name>
+			<styleUrl>#{style_id}</styleUrl>
+			<Polygon>
+				<altitudeMode>relativeToGround</altitudeMode>
+				<outerBoundaryIs>
+					<LinearRing>
+						<coordinates>
+							{coordinates}
+						</coordinates>
+					</LinearRing>
+				</outerBoundaryIs>
+			</Polygon>
+		</Placemark>"""
+
+
+def points_to_submission_coordinates(points: list[Point]) -> str:
+    """提出用KMLのPolygon座標を1行で返す
+
+    Args:
+        points: 閉じる前の頂点
+
+    Returns:
+        str: 先頭座標を末尾に繰り返した「経度,緯度,0」の空白区切り
+    """
+    closed_points = [*points, points[0]]
+    return " ".join(f"{point.longitude},{point.latitude},0" for point in closed_points)
+
+
+def loop_to_submission_place_mark(loop: Loop) -> str:
+    return SUBMISSION_PLACE_MARK_TEMPLATE.format(
+        name=loop.name,
+        style_id=SUBMISSION_STYLE_MAP_ID,
+        coordinates=points_to_submission_coordinates(loop.points),
+    )
+
+
+def folder_to_submission_kml(folder: Folder) -> str:
+    place_marks = "\n".join(loop_to_submission_place_mark(loop) for loop in folder.loops)
+    return SUBMISSION_FOLDER_TEMPLATE.format(name=folder.name, place_marks=place_marks)
+
+
+def landing_range_to_submission_kml(landing_range: LandingRange) -> str:
+    """審査提出用の落下範囲KMLを返す
+
+    Args:
+        landing_range: 射角ごとのFolderと風速ごとのLoopを持つ落下範囲
+
+    Returns:
+        str: 提出例と同じStyleMapとPolygon形式のKML
+    """
+    folders = "\n".join(folder_to_submission_kml(folder) for folder in landing_range.folders)
+    return SUBMISSION_KML_TEMPLATE.format(name=landing_range.name, folders=folders)

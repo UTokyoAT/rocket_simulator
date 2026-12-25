@@ -172,6 +172,84 @@ class TestLandingRange(unittest.TestCase):
         self.assertEqual(folder_on.loops[0].points[0].east, 650)
         self.assertIsNone(folder_on.loops[1].point_labels)
 
+    def test_from_launcher_elevation_results_for_submission(self) -> None:
+        """提出用の落下範囲は弾道と減速を分け、風速昇順・風向順で組み立てる"""
+        higher_elevation = ResultByLauncherElevation(launcher_elevation=88, result=[])
+        wind_speed_5 = ResultByWindSpeed(wind_speed=5, result=[])
+        wind_speed_5.result.append(
+            ResultByWindDirection(
+                wind_direction=90,
+                result_parachute_off=pd.DataFrame({"position_n": [10], "position_e": [20]}),
+                result_parachute_on=pd.DataFrame({"position_n": [11], "position_e": [21]}),
+            ),
+        )
+        wind_speed_5.result.append(
+            ResultByWindDirection(
+                wind_direction=0,
+                result_parachute_off=pd.DataFrame({"position_n": [30], "position_e": [40]}),
+                result_parachute_on=pd.DataFrame({"position_n": [31], "position_e": [41]}),
+            ),
+        )
+        higher_elevation.result.append(wind_speed_5)
+        wind_speed_1 = ResultByWindSpeed(wind_speed=1, result=[])
+        wind_speed_1.result.append(
+            ResultByWindDirection(
+                wind_direction=45,
+                result_parachute_off=pd.DataFrame({"position_n": [50], "position_e": [60]}),
+                result_parachute_on=pd.DataFrame({"position_n": [51], "position_e": [61]}),
+            ),
+        )
+        higher_elevation.result.append(wind_speed_1)
+
+        lower_elevation = ResultByLauncherElevation(launcher_elevation=86, result=[])
+        lower_wind = ResultByWindSpeed(wind_speed=1, result=[])
+        lower_wind.result.append(
+            ResultByWindDirection(
+                wind_direction=180,
+                result_parachute_off=pd.DataFrame({"position_n": [70], "position_e": [80]}),
+                result_parachute_on=pd.DataFrame({"position_n": [71], "position_e": [81]}),
+            ),
+        )
+        lower_elevation.result.append(lower_wind)
+
+        ballistic = LandingRange.from_launcher_elevation_results_for_submission(
+            "4-8.弾道時落下範囲.kml",
+            self.lat_0,
+            self.lon_0,
+            [higher_elevation, lower_elevation],
+            parachute=False,
+        )
+        self.assertEqual(ballistic.name, "4-8.弾道時落下範囲.kml")
+        self.assertEqual(len(ballistic.folders), 2)
+        self.assertEqual(ballistic.folders[0].name, "弾道落下範囲_88deg")
+        self.assertEqual([loop.name for loop in ballistic.folders[0].loops], ["1m/s", "5m/s"])
+        self.assertEqual(ballistic.folders[0].loops[0].points[0].north, 50)
+        self.assertEqual(ballistic.folders[0].loops[0].points[0].east, 60)
+        self.assertEqual(
+            [(point.north, point.east) for point in ballistic.folders[0].loops[1].points],
+            [(30, 40), (10, 20)],
+        )
+        self.assertEqual(ballistic.folders[1].name, "弾道落下範囲_86deg")
+        self.assertEqual(ballistic.folders[1].loops[0].points[0].north, 70)
+        self.assertEqual(ballistic.folders[1].loops[0].points[0].east, 80)
+
+        decelerated = LandingRange.from_launcher_elevation_results_for_submission(
+            "4-9.減速時落下範囲.kml",
+            self.lat_0,
+            self.lon_0,
+            [higher_elevation, lower_elevation],
+            parachute=True,
+        )
+        self.assertEqual(decelerated.name, "4-9.減速時落下範囲.kml")
+        self.assertEqual(decelerated.folders[0].name, "減速落下範囲_88deg")
+        self.assertEqual(
+            [(point.north, point.east) for point in decelerated.folders[0].loops[1].points],
+            [(31, 41), (11, 21)],
+        )
+        self.assertEqual(decelerated.folders[1].name, "減速落下範囲_86deg")
+        self.assertEqual(decelerated.folders[1].loops[0].points[0].north, 71)
+        self.assertEqual(decelerated.folders[1].loops[0].points[0].east, 81)
+
 
 if __name__ == "__main__":
     unittest.main()
